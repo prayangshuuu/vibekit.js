@@ -21,7 +21,7 @@ Use this skill when the user invokes it by name to build or continue an app. Rea
 1. Open `docs/PLAN.md` in the app. Record the main user journey, must-have features, permissions, deployment assumptions, and any outside services. Keep the existing authentication, account security and admin foundations where the app uses them.
 2. Split the plan into small, testable prompts in `docs/prompts/`. Give each prompt an observable outcome and a verification command. Track progress in `PROGRESS.md`. On `continue` or `Execute prompt X - Y`, skip completed prompts and carry on without asking between steps.
 3. Follow the support-ticket module under `src/modules/tickets` as a feature example. Put validation and shared rules in the feature, persistence in Drizzle, and access checks on the server. Add a migration with `npm run db:generate -- --name <feature>` and apply it with `npm run db:migrate`. Reuse the shared React components and preserve the API contract used by existing clients.
-4. Check the main journey for a new user, empty lists, invalid input, and forbidden access. Use synthetic demo data. Run `npm run check`, `npm run build`, and `npm run test:e2e` before delivery.
+4. Check the main journey for a new user, empty lists, invalid input, and forbidden access. Use the one-click Demo User and Demo Admin roles to walk through the same sample workspace. Use synthetic demo data. Run `npm run check`, `npm run build`, and `npm run test:e2e` and `npm run test:e2e:demo` before delivery.
 
 ## Deliver
 

@@ -1,12 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #f6f7f5;
+  --color-background: #f7f8f4;
   --color-foreground: #172522;
   --color-primary: #0e604d;
   --color-primary-foreground: #fff;
   --color-muted-foreground: #546761;
-  --color-input: #ccd8d0;
+  --color-input: #a0b1a5;
+  --color-line: #d6e1d7;
   --color-accent: #e5f0e9;
   --color-accent-foreground: #153c30;
   --color-secondary: #e5f0e9;
@@ -14,7 +15,7 @@
   --color-destructive: #a62941;
   --color-destructive-foreground: #fff;
   --color-ring: #268468;
-  --font-sans: "Aptos", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "DM Sans Variable", "Segoe UI", system-ui, sans-serif;
 }
 
 body { @apply bg-background text-foreground antialiased; }
@@ -22,10 +23,22 @@ body { @apply bg-background text-foreground antialiased; }
 a:focus-visible { @apply outline-2 outline-offset-4 outline-emerald-700; }
 
 @layer components {
-  .panel { @apply rounded-xl border border-emerald-950/10 bg-white shadow-xs; }
+  .panel { @apply rounded-xl border border-line bg-white; }
   .field { @apply w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring; }
   .label { @apply grid gap-1.5 text-sm font-medium; }
-  .page-title { @apply text-3xl font-semibold tracking-tight; }
+  .page-title { @apply text-3xl leading-tight font-semibold tracking-tight text-balance; }
   .hint { @apply text-sm text-muted-foreground; }
   .text-link { @apply font-medium text-primary underline-offset-4 hover:underline; }
+}
+
+@layer components {
+  .auth-split { @apply mx-auto grid max-w-4xl items-start gap-4 md:grid-cols-[1fr_1fr] md:gap-6; }
+  .auth-card { @apply mx-auto w-full max-w-md rounded-2xl border border-line bg-white p-5 sm:p-7; }
+  .demo-card { @apply rounded-2xl border border-line bg-[#edf3eb] p-5 sm:p-7; }
+  .demo-option { @apply flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-white px-3 py-2.5 text-left text-foreground transition-colors duration-150 hover:border-primary hover:bg-[#fbfdfa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-65; }
+  .demo-icon { @apply grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-primary; }
+  .landing-grid { @apply my-5 grid gap-3 sm:my-8; }
+  .landing-grid .demo-card { @apply md:content-center; }
+  .landing-intro { @apply flex flex-col justify-center rounded-2xl bg-[#15382e] px-6 py-10 text-white sm:px-10 sm:py-14; }
+  .landing-features { @apply grid gap-5 border-y border-line py-5 sm:grid-cols-3 sm:gap-6 sm:py-7; }
 }

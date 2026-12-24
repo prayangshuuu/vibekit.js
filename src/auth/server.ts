@@ -3,7 +3,11 @@ import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/a
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { getDb, type Database } from "@/db/client";
+import { demoSignIn } from "./demo";
+import { quickDemoEnabled } from "./demo-config";
 import * as schema from "@/db/schema";
+
+const accountUpdates = new Set(["/update-user", "/delete-user", "/change-email", "/change-password", "/set-password"]);
 
 async function sendAuthMail(to: string, subject: string, url: string) {
   const { RESEND_API_KEY, EMAIL_FROM } = process.env;
@@ -17,15 +21,18 @@ async function sendAuthMail(to: string, subject: string, url: string) {
   if (!response.ok) throw new Error(`Email provider returned HTTP ${response.status}.`);
 }
 
-export function createAuth(db: Database, config: { baseURL: string; secret: string; email: boolean; hosted?: boolean; demo?: boolean }) {
-  const { baseURL, secret, email, hosted, demo } = config;
+export function createAuth(db: Database, config: { baseURL: string; secret: string; email: boolean; hosted?: boolean; demo?: boolean; quickDemo?: boolean }) {
+  const { baseURL, secret, email, hosted, demo, quickDemo } = config;
   return betterAuth({
     appName: "vibekit.js",
     baseURL,
     secret,
     database: drizzleAdapter(db, { provider: "pg", schema, transaction: true }),
     user: {
-      additionalFields: { role: { type: ["user", "admin"], defaultValue: "user", input: false } },
+      additionalFields: {
+        role: { type: ["user", "admin"], defaultValue: "user", input: false },
+        demoWorkspace: { type: "string", required: false, input: false },
+      },
       deleteUser: {
         enabled: true,
         sendDeleteAccountVerification: email
@@ -33,12 +40,15 @@ export function createAuth(db: Database, config: { baseURL: string; secret: stri
           : undefined,
       },
     },
-    plugins: [twoFactor()],
+    plugins: quickDemo ? [twoFactor(), demoSignIn(db)] : [twoFactor()],
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== "/two-factor/disable") return;
+        if (!ctx.path || (!ctx.path.startsWith("/two-factor/") && !accountUpdates.has(ctx.path))) return;
         const session = await getSessionFromCtx(ctx);
-        if (session?.user.role === "admin") {
+        if (session?.user.demoWorkspace) {
+          throw new APIError("FORBIDDEN", { message: "Account changes are unavailable for demo accounts." });
+        }
+        if (ctx.path === "/two-factor/disable" && session?.user.role === "admin") {
           throw new APIError("FORBIDDEN", { message: "Administrators must keep two-factor authentication enabled." });
         }
       }),
@@ -60,7 +70,7 @@ export function createAuth(db: Database, config: { baseURL: string; secret: stri
       autoSignInAfterVerification: false,
       sendVerificationEmail: async ({ user, url }) => sendAuthMail(user.email, "Verify your email address", url),
     } : undefined,
-    rateLimit: { enabled: true, storage: "database" },
+    rateLimit: { enabled: true, storage: "database", customRules: { "/sign-in/demo": { window: 60, max: 15 } } },
     advanced: { ipAddress: { ipAddressHeaders: hosted ? ["x-vercel-forwarded-for"] : ["x-forwarded-for"] } },
   });
 }
@@ -83,6 +93,7 @@ export function getAuth() {
     email: Boolean(RESEND_API_KEY && EMAIL_FROM),
     hosted: Boolean(VERCEL),
     demo,
+    quickDemo: quickDemoEnabled(),
   });
   return instance;
 }

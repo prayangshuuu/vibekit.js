@@ -10,8 +10,8 @@ Vercel Hobby is for personal, non-commercial use. Check [Vercel's pricing terms]
 
 Use separate databases, secrets, sender configuration and auth origins for environments that run the full preview app. Keep preview deployments private until their environment is configured. Protect and back up the production database separately.
 
-## Private demo without email
+## One-click demo without email
 
-Set `VIBEKIT_DEMO_MODE=true` to close public registration and run the app without Resend. After migrating the database, load the same demo environment variables locally and run `npm run demo:create -- demo@example.test`. Copy the generated sign-in details privately. Use a dedicated demo database and only synthetic data. Email recovery is unavailable in this mode.
+Set `VIBEKIT_DEMO_MODE=true` on a dedicated demo deployment with its own database. Apply migrations before opening the app. Visitors can select **Demo User** or **Demo Admin** on the homepage or sign-in page and switch roles inside a workspace with sample data. Public registration and email recovery are closed in this mode. A demo admin can access only their demo workspace.
 
-You can grant the demo account admin access after enabling its authenticator. To launch with public registration later, create a separate database and configure the email settings before deploying.
+Remove the flag on a regular deployment with Resend and a verified sender. Use `npm run demo:create -- demo@example.test` only if you also need an account with a password for a private presentation.

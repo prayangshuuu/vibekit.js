@@ -4,11 +4,12 @@ import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 
 const testDirectory = mkdtempSync(join(tmpdir(), "vibekit-e2e-"));
+const demo = process.env.VIBEKIT_E2E_DEMO === "true";
 const baseURL = "http://127.0.0.1:3171";
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: "*.spec.ts",
+  testMatch: demo ? "demo.spec.ts" : "workspace.spec.ts",
   workers: 1,
   retries: process.env.CI ? 1 : 0,
   use: { baseURL },
@@ -17,6 +18,7 @@ export default defineConfig({
     url: baseURL,
     env: {
       DATABASE_URL: "",
+      VIBEKIT_DEMO_MODE: String(demo),
       VIBEKIT_LOCAL_DB: join(testDirectory, "postgres"),
       VIBEKIT_E2E_DIR: testDirectory,
       BETTER_AUTH_URL: baseURL,

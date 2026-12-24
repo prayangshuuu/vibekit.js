@@ -1,24 +1,34 @@
 import Link from "next/link";
-import { ArrowUpRight, LifeBuoy, Shield } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { requireSession } from "@/auth/session";
+import { Button } from "@/components/ui/button";
+import { TicketList } from "@/components/tickets";
+import { getDb } from "@/db/client";
+import { listTickets } from "@/modules/tickets/service";
 
 export default async function Dashboard() {
   const { user } = await requireSession();
+  const tickets = await listTickets(getDb(), user, false, 5);
   return (
     <>
-      <h1 className="page-title">Dashboard</h1>
-      <p className="hint mt-2">Welcome, {user.name}.</p>
-      <div className="mt-7 grid gap-4 sm:grid-cols-2">
-        <Link href="/tickets" className="panel group p-6 hover:border-primary">
-          <LifeBuoy className="text-primary" aria-hidden="true" />
-          <h2 className="mt-4 flex items-center justify-between font-semibold">Support tickets <ArrowUpRight size={17} aria-hidden="true" /></h2>
-          <p className="hint mt-2">Create a ticket or check replies from your support team.</p>
-        </Link>
-        <Link href="/settings" className="panel group p-6 hover:border-primary">
-          <Shield className="text-primary" aria-hidden="true" />
-          <h2 className="mt-4 flex items-center justify-between font-semibold">Account security <ArrowUpRight size={17} aria-hidden="true" /></h2>
-          <p className="hint mt-2">{user.twoFactorEnabled ? "Two-factor authentication is on." : "Protect your account with two-factor authentication."}</p>
-        </Link>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="page-title">Dashboard</h1>
+          <p className="hint mt-1.5">Welcome, {user.name}.</p>
+        </div>
+        <Button asChild><Link href="/tickets">Open a support ticket <ArrowRight aria-hidden="true" /></Link></Button>
+      </div>
+      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_1fr]">
+        <TicketList rows={tickets} title="Recent tickets" />
+        {!user.demoWorkspace && (
+          <Link href="/settings" className="panel flex items-start gap-3.5 p-5 hover:border-primary">
+            <ShieldCheck size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+            <div>
+              <h2 className="font-semibold">Account security</h2>
+              <p className="hint mt-1">{user.twoFactorEnabled ? "Two-factor authentication is on." : "Protect your account with two-factor authentication."}</p>
+            </div>
+          </Link>
+        )}
       </div>
     </>
   );

@@ -12,7 +12,7 @@ npm run setup
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000) and create an account. Local setup uses embedded PostgreSQL, so you can start without Docker or a database account.
+Open [localhost:3000](http://localhost:3000) and select **Demo User** or **Demo Admin** for one-click access. Create an account to try the regular sign-in flow. Local setup uses embedded PostgreSQL, so you can start without Docker or a database account.
 
 To try the admin panel, enable two-factor authentication under **Account** and save the recovery codes. Stop the dev server and run `npm run admin:grant -- you@example.com`. Restart the server and sign in again.
 
@@ -32,4 +32,5 @@ npm run check
 npx playwright install chromium
 npm run build
 npm run test:e2e
+npm run test:e2e:demo
 ```

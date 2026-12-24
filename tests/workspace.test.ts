@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createAuth } from "@/auth/server";
 import { createLocalDatabase } from "@/db/client";
 import { auditEvents } from "@/db/schema";
-import { changeTicketStatus, createTicket, listTickets, readTicket, replyToTicket, TicketError } from "@/modules/tickets/service";
+import { changeTicketStatus, createTicket, listAuditEvents, listTickets, readTicket, replyToTicket, TicketError } from "@/modules/tickets/service";
 import { cookieHeader, createTestAdmin, password, totp } from "./fixtures";
 
 const db = createLocalDatabase();
@@ -15,6 +15,31 @@ beforeAll(async () => migrate(db, { migrationsFolder: "./drizzle" }));
 afterAll(async () => db.$client.close());
 
 describe("workspace", () => {
+  it("keeps demo users, tickets, and audit events out of regular admin access", async () => {
+    const demoAuth = createAuth(db, { baseURL, secret: "isolated-demo-integration-test-auth-secret", email: false, quickDemo: true });
+    const headers = new Headers({ origin: baseURL, "content-type": "application/json" });
+    const response = await demoAuth.handler(new Request(`${baseURL}/api/auth/sign-in/demo`, {
+      method: "POST", headers, body: JSON.stringify({ role: "admin" }),
+    }));
+    expect(response.status).toBe(200);
+    headers.set("cookie", cookieHeader(response));
+    const demo = await demoAuth.api.getSession({ headers });
+    expect(demo?.user).toMatchObject({ role: "admin", twoFactorEnabled: false });
+    if (!demo?.user.demoWorkspace) throw new Error("Demo login did not create a workspace.");
+
+    const regularAdmin = { id: "regular-admin-scope", role: "admin", twoFactorEnabled: true };
+    const [sample] = await listTickets(db, demo.user, true);
+    expect(sample.subject).toBe("Update my notification email");
+    await expect(readTicket(db, regularAdmin, sample.id, true)).rejects.toMatchObject({ status: 404 });
+    expect(await listAuditEvents(db, regularAdmin)).toEqual([]);
+    expect(await listAuditEvents(db, demo.user)).toHaveLength(1);
+    await expect(demoAuth.api.updateUser({ headers, body: { name: "Changed" } })).rejects.toMatchObject({ status: "FORBIDDEN" });
+    const disabled = await auth.handler(new Request(`${baseURL}/api/auth/sign-in/demo`, {
+      method: "POST", headers: { origin: baseURL, "content-type": "application/json" }, body: JSON.stringify({ role: "admin" }),
+    }));
+    expect(disabled.status).toBe(404);
+  });
+
   it("keeps tickets private, records changes, and closes tickets idempotently", async () => {
     const { user: owner } = await auth.api.signUpEmail({ body: { name: "Owner", email: "owner@example.test", password } });
     const submitted = await auth.handler(new Request(`${baseURL}/api/auth/sign-up/email`, {
@@ -57,7 +82,7 @@ describe("workspace", () => {
     ]);
     await expect(replyToTicket(db, owner, ticket.id, "Closed")).rejects.toMatchObject({ status: 409 });
     expect((await readTicket(db, owner, ticket.id)).messages.map((message) => message.body)).toEqual(["Initial message", "Here to help"]);
-    expect((await db.select().from(auditEvents)).map((row) => row.action).sort()).toEqual([
+    expect((await db.select().from(auditEvents)).filter((row) => !row.demoWorkspace).map((row) => row.action).sort()).toEqual([
       "ticket.closed", "ticket.created", "ticket.replied", "ticket.resolved",
     ]);
   });

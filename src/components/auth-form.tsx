@@ -67,7 +67,7 @@ export function AuthForm({ mode, token, emailEnabled, registrationClosed = false
   }
 
   return (
-    <>
+    <section className="auth-card">
       <h1 className="page-title">{challenge ? "Two-factor verification" : labels[mode]}</h1>
       {notice ? <p className="mt-5 text-sm" role="status">{notice}</p> : (
         <form onSubmit={submit} className="mt-6 grid gap-4">
@@ -86,7 +86,7 @@ export function AuthForm({ mode, token, emailEnabled, registrationClosed = false
           <Button type="submit" disabled={pending}>{pending ? "Please wait…" : challenge ? "Verify code" : labels[mode]}</Button>
         </form>
       )}
-      <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+      <div className="mt-5 flex flex-wrap gap-x-4 gap-y-3 border-t border-line pt-4 text-sm">
         {challenge ? <button type="button" className="text-link cursor-pointer" onClick={() => { setRecovery(!recovery); setError(""); }}>{recovery ? "Use an authenticator code" : "Use a recovery code"}</button> : (
           <>
             {(mode !== "login" || !registrationClosed) && (
@@ -96,6 +96,6 @@ export function AuthForm({ mode, token, emailEnabled, registrationClosed = false
           </>
         )}
       </div>
-    </>
+    </section>
   );
 }
