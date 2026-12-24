@@ -1,27 +1,43 @@
 import Link from "next/link";
+import { BookOpen, ChevronDown, Search } from "lucide-react";
 import { getDb } from "@/db/client";
 import { listContent } from "@/modules/platform/api";
+import { getSettings } from "@/modules/platform/settings";
 import { Brand } from "@/components/brand";
+import { PageHeading } from "@/components/page-heading";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 export async function Knowledge({ kind, query }: { kind: "faq" | "knowledge"; query?: string }) {
-  const result = await listContent(getDb(), kind, { q: query?.slice(0, 160) });
+  const db = getDb();
+  const [result, branding] = await Promise.all([listContent(db, kind, { q: query?.slice(0, 160) }), getSettings(db)]);
   const title = kind === "faq" ? "Frequently asked questions" : "Knowledge base";
   return <div className="site-frame">
-    <header className="site-header"><Brand /><Link className="text-link" href={kind === "faq" ? "/knowledge" : "/faq"}>{kind === "faq" ? "Knowledge base" : "FAQ"}</Link></header>
-    <main className="mx-auto grid max-w-3xl gap-5 py-10">
-      <h1 className="page-title">{title}</h1>
-      <form className="flex gap-2" action={`/${kind}`}>
-        <Input aria-label={`Search ${title.toLowerCase()}`} name="q" defaultValue={query} placeholder="Search" />
-        <Button type="submit">Search</Button>
+    <header className="site-header">
+      <Brand name={branding.name} logo={branding.logo_url} />
+      <Link className="text-link text-sm" href={kind === "faq" ? "/knowledge" : "/faq"}>{kind === "faq" ? "Knowledge base" : "FAQ"}</Link>
+    </header>
+    <main className="mx-auto max-w-3xl py-9 sm:py-14">
+      <PageHeading title={title} description={kind === "faq" ? "Find answers to common questions." : "Browse published support articles."} />
+      <form className="mb-5 flex flex-wrap gap-2" action={`/${kind}`}>
+        <Input aria-label={`Search ${title.toLowerCase()}`} name="q" defaultValue={query} placeholder="Search articles" className="min-w-0 flex-1" />
+        <Button type="submit"><Search aria-hidden="true" />Search</Button>
       </form>
-      {result.map((row) => <details className="panel p-5" key={row.id}>
-        <summary className="cursor-pointer font-semibold">{row.title}</summary>
-        <p className="hint mt-2">{row.category}</p>
-        <p className="mt-3 wrap-anywhere whitespace-pre-wrap">{row.body}</p>
-      </details>)}
-      {!result.length && <p className="panel p-5 hint">{query ? "No articles match your search." : "No articles have been published yet."}</p>}
+      {result.length ? <div className="panel divide-y divide-line">
+        {result.map((row) => <details className="group" key={row.id}>
+          <summary className="article-summary flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold wrap-anywhere sm:px-5">
+            {row.title}<ChevronDown size={17} aria-hidden="true" className="shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <div className="border-t border-line px-4 py-4 sm:px-5">
+            <p className="hint">{row.category}</p>
+            <p className="mt-2 max-w-[70ch] text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">{row.body}</p>
+          </div>
+        </details>)}
+      </div> : <div className="panel p-5">
+        <BookOpen size={20} aria-hidden="true" className="mb-3 text-primary" />
+        <p className="font-medium">{query ? "No matching articles" : "No articles published yet"}</p>
+        {query && <Link className="text-link mt-2 inline-block text-sm" href={`/${kind}`}>Clear search</Link>}
+      </div>}
     </main>
   </div>;
 }

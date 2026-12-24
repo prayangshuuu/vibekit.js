@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ArrowUpRight, Inbox } from "lucide-react";
 import type { tickets } from "@/db/schema";
 import { cn } from "@/lib/utils";
@@ -29,14 +30,14 @@ export function TicketStatus({ status }: { status: keyof typeof statusLabels }) 
   );
 }
 
-export function TicketList({ rows, admin = false, title = admin ? "Support queue" : "Your tickets" }: { rows: (typeof tickets.$inferSelect)[]; admin?: boolean; title?: string }) {
+export function TicketList({ rows, admin = false, title = admin ? "Support queue" : "Your tickets", action }: { rows: (typeof tickets.$inferSelect)[]; admin?: boolean; title?: string; action?: ReactNode }) {
   return (
     <section className="panel min-w-0">
-      <h2 className="border-b border-line px-5 py-4 text-lg font-semibold tracking-tight">{title}</h2>
+      <div className="panel-heading flex flex-wrap items-center justify-between gap-2"><h2>{title}</h2>{action}</div>
       {rows.length ? <ul className="divide-y divide-line">
         {rows.map((ticket) => (
           <li key={ticket.id}>
-            <Link href={`${admin ? "/admin" : ""}/tickets/${ticket.id}`} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-lg px-5 py-3.5 hover:bg-accent/55 sm:grid-cols-[minmax(0,1fr)_auto_1rem]">
+            <Link href={`${admin ? "/admin" : ""}/tickets/${ticket.id}`} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3.5 hover:bg-accent/55 focus-visible:outline-offset-[-3px] sm:px-5 sm:grid-cols-[minmax(0,1fr)_auto_1rem]">
               <span className="col-span-2 min-w-0 sm:col-span-1">
                 <span className="block font-medium wrap-anywhere">{ticket.subject}</span>
                 <time className="hint mt-0.5 block tabular-nums" dateTime={ticket.updatedAt.toISOString()}>Updated {updatedDate.format(ticket.updatedAt)}</time>

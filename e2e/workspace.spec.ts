@@ -18,6 +18,9 @@ test("a member opens a ticket and an MFA-verified administrator answers", async 
   await page.getByRole("button", { name: "Submit ticket" }).click();
   await expect(page.getByRole("heading", { name: subject })).toBeVisible();
 
+  const ticketUrl = page.url();
+  await page.goto("/dashboard");
+  await expect(page.getByRole("region", { name: "Ticket status overview" })).toContainText("Open or in progress");
   const context = await browser.newContext({ baseURL: info.project.use.baseURL });
   try {
     const admin = await context.newPage();
@@ -45,6 +48,7 @@ test("a member opens a ticket and an MFA-verified administrator answers", async 
     await admin.getByRole("navigation").getByRole("link", { name: "Admin", exact: true }).click();
     await admin.getByRole("link", { name: "Manage app" }).click();
     await admin.getByRole("checkbox", { name: "referrals", exact: true }).check();
+    await admin.getByRole("checkbox", { name: "ai", exact: true }).check();
     await admin.getByRole("button", { name: "Save settings" }).click();
     const sudo = admin.getByRole("dialog", { name: "Verify your identity" });
     await sudo.getByLabel("Current password").fill(password);
@@ -54,6 +58,7 @@ test("a member opens a ticket and an MFA-verified administrator answers", async 
     await expect.poll(async () => (await (await admin.request.get("/api/v1/branding")).json()).data.modules.referrals).toBe(true);
     expect(branding.ok()).toBe(true);
 
+    await admin.getByRole("navigation", { name: "Administration sections" }).getByRole("link", { name: "Users", exact: true }).click();
     await admin.getByText(/Sample Member · member-/).click();
     await admin.getByRole("button", { name: "Impersonate user" }).click();
     await expect(admin.getByText("Viewing as Sample Member")).toBeVisible();
@@ -61,9 +66,21 @@ test("a member opens a ticket and an MFA-verified administrator answers", async 
     await admin.getByRole("button", { name: "Return to admin" }).click();
     await expect(admin.getByRole("heading", { name: "Manage app" })).toBeVisible();
 
-    await page.reload();
+    await page.goto(ticketUrl);
     await expect(page.getByText("Thanks for the report.")).toBeVisible();
     await expect(page.getByText("Resolved", { exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Open workspace menu" }).click();
+    const menu = page.getByRole("dialog", { name: "Workspace menu" });
+    await expect(menu).toBeVisible();
+    await menu.getByRole("link", { name: "AI workspace" }).click();
+    await expect(page.getByRole("heading", { name: "AI workspace" })).toBeVisible();
+    await expect(page.getByText("No prompts have been published.")).toBeVisible();
+    for (const [path, title] of [["/referrals", "Referrals"], ["/developer/webhooks", "Webhooks"], ["/notifications", "Notifications"]]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    }
   } finally {
     await context.close();
   }
@@ -115,4 +132,23 @@ test("a personal account can use sudo, scoped tokens, WebAuthn, and persistent t
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.getByRole("button", { name: "Use a passkey" }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+});
+
+test("public help and authentication states fit a small phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const [path, title] of [
+    ["/", "Your next TypeScript app."],
+    ["/login", "Sign in"],
+    ["/register", "Create an account"],
+    ["/forgot-password", "Password reset unavailable"],
+    ["/reset-password", "Reset link unavailable"],
+    ["/faq", "Frequently asked questions"],
+    ["/knowledge", "Knowledge base"],
+    ["/docs/api", "REST API reference"],
+    ["/missing-page", "Page not found"],
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: title, exact: true }).first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  }
 });

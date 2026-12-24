@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Search } from "lucide-react";
+import { Bell, Palette, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { commandLinks } from "@/lib/workspace-links";
 import { authClient } from "@/auth/client";
@@ -27,14 +27,14 @@ export function ThemeSelect() {
     window.addEventListener("storage", changed);
     return () => window.removeEventListener("storage", changed);
   }, []);
-  return <select aria-label="Color theme" className="rounded-lg border border-line bg-surface px-2 py-1.5 text-sm" value={theme ?? "system"} onChange={(event) => {
+  return <label className="theme-control"><Palette aria-hidden="true" size={17} className="lg:hidden" /><select aria-label="Color theme" className="theme-select" value={theme ?? "system"} onChange={(event) => {
     const choice = event.target.value;
     try { localStorage.setItem(themeKey, choice); } catch {}
     document.documentElement.dataset.theme = choice;
     setTheme(choice);
   }}>
     <option value="system">System theme</option><option value="light">Light theme</option><option value="dark">Dark theme</option>
-  </select>;
+  </select></label>;
 }
 
 export function NotificationBell() {
@@ -68,9 +68,12 @@ export function CommandPalette({ allowed }: { allowed: string[] }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   return <>
-    <Button variant="ghost" className="w-fit" onClick={() => dialog.current?.showModal()}><Search aria-hidden="true" />Search <kbd className="hint">⌘ / Ctrl K</kbd></Button>
+    <Button variant="ghost" className="workspace-search" aria-label="Search workspace" onClick={() => dialog.current?.showModal()}>
+      <Search aria-hidden="true" /><span className="hidden lg:inline">Search workspace</span><kbd className="ml-auto hidden rounded border border-line px-1 text-xs text-muted-foreground lg:inline">Ctrl / ⌘ K</kbd>
+    </Button>
     <dialog ref={dialog} aria-label="Command palette" onClose={() => setQuery("")}
-      className="panel fixed top-[16%] left-1/2 m-0 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 p-4 backdrop:bg-black/50">
+      className="workspace-dialog lg:top-[14%] lg:translate-y-0"><div className="dialog-heading"><h2 className="font-semibold">Search workspace</h2><Button variant="ghost" size="icon" aria-label="Close search" onClick={() => dialog.current?.close()}><X aria-hidden="true" /></Button></div>
+      <div className="p-4">
       <form onSubmit={(event) => { event.preventDefault(); if (links[0]) { dialog.current?.close(); router.push(links[0].href); } }}>
         <Input placeholder="Find a page…" aria-label="Find a page" value={query} onChange={(event) => setQuery(event.target.value)} />
       </form>
@@ -78,6 +81,7 @@ export function CommandPalette({ allowed }: { allowed: string[] }) {
         <Link className="block rounded-lg px-3 py-2 text-sm hover:bg-accent" href={link.href} onClick={() => dialog.current?.close()}>{link.title}</Link>
       </li>)}</ul>
       {!links.length && <p className="hint p-3">No pages found.</p>}
+      </div>
     </dialog>
   </>;
 }

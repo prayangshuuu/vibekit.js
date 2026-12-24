@@ -10,7 +10,7 @@ import { requireSession } from "@/auth/session";
 import { Brand } from "@/components/brand";
 import { DemoAccess } from "@/components/demo-access";
 import { SignOut } from "@/components/sign-out";
-import { WorkspaceNav } from "@/components/workspace-nav";
+import { WorkspaceMenu, WorkspaceNav } from "@/components/workspace-nav";
 import { canAdminister } from "@/modules/tickets/service";
 
 export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
@@ -33,33 +33,52 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
     return true;
   }).map(({ href }) => href);
   return (
-    <SudoProvider totp={Boolean(user.twoFactorEnabled)} password={Boolean(credential?.password)}><div className="mx-auto min-h-dvh max-w-[100rem] lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)]">
-      <a href="#workspace-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-20 focus:rounded-lg focus:bg-surface focus:p-3">Skip to content</a>
-      <header className="border-b border-line bg-surface lg:border-r lg:border-b-0">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-3.5 sm:px-8 lg:sticky lg:top-0 lg:min-h-dvh lg:flex-col lg:items-stretch lg:justify-start lg:gap-7 lg:px-4 lg:py-7 xl:px-6">
-          <Brand href="/dashboard" name={settings.name} logo={settings.logo_url} />
-          <div className="order-2 flex flex-wrap items-center gap-2 lg:order-last lg:mt-auto lg:border-t lg:border-line lg:pt-4">
-            {privileged && <NotificationBell />}<SignOut />
-          </div>
-          <WorkspaceNav admin={admin} allowed={allowed} />
-          <div className="order-last flex flex-wrap items-center gap-1 lg:order-none"><CommandPalette allowed={allowed} /><ThemeSelect /></div>
-        </div>
-      </header>
-      <div className="min-w-0">
-        {impersonating && <div className="flex items-center justify-between gap-2 border-b border-line bg-accent px-5 py-3"><span>Viewing as {user.name}</span><StopImpersonating /></div>}
-      {settings.announcement && !demo && <p className="border-b border-line bg-accent px-5 py-3 text-sm text-accent-foreground">{settings.announcement}</p>}
-      {user.demoWorkspace && (
-          <div className="border-b border-line bg-accent">
-            <div className="mx-auto flex max-w-[75rem] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 py-2.5 sm:px-8 lg:px-10">
-              <span className="flex items-center gap-2 text-sm font-medium text-accent-foreground">
-                <FlaskConical size={16} aria-hidden="true" />{user.role === "admin" ? "Demo Admin" : "Demo User"}
-              </span>
-              <DemoAccess currentRole={user.role} />
+    <SudoProvider totp={Boolean(user.twoFactorEnabled)} password={Boolean(credential?.password)}>
+      <div className="workspace-frame">
+        <a href="#workspace-content" className="skip-link">Skip to content</a>
+        <aside className="workspace-sidebar">
+          <div className="workspace-sidebar-inner">
+            <Brand href="/dashboard" name={settings.name} logo={settings.logo_url} />
+            <WorkspaceNav allowed={allowed} />
+            <div className="mt-auto grid gap-3 border-t border-line pt-4">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">{user.name.trim().slice(0, 2).toUpperCase()}</span>
+                <p className="min-w-0 truncate text-sm font-semibold" title={user.name}>{user.name}</p>
+              </div>
+              <SignOut />
             </div>
           </div>
-        )}
-        <main id="workspace-content" className="mx-auto max-w-[75rem] px-5 py-7 sm:px-8 sm:py-10 lg:px-10">{children}</main>
+        </aside>
+        <div className="min-w-0">
+          <header className="workspace-toolbar">
+            <div className="workspace-toolbar-inner">
+              <div className="min-w-0 lg:hidden"><Brand href="/dashboard" name={settings.name} logo={settings.logo_url} /></div>
+              <CommandPalette allowed={allowed} />
+              <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-2">
+                {privileged && <NotificationBell />}
+                <ThemeSelect />
+                <WorkspaceMenu allowed={allowed}><SignOut /></WorkspaceMenu>
+              </div>
+            </div>
+            <div className="border-t border-line px-3 py-1.5 sm:px-6 lg:hidden"><WorkspaceNav allowed={allowed} mobileOnly /></div>
+          </header>
+          {impersonating && (
+            <div className="workspace-banner"><div className="workspace-banner-inner"><span>Viewing as {user.name}</span><StopImpersonating /></div></div>
+          )}
+          {settings.announcement && !demo && (
+            <div className="workspace-banner"><p className="workspace-banner-inner wrap-anywhere">{settings.announcement}</p></div>
+          )}
+          {user.demoWorkspace && (
+            <div className="workspace-banner">
+              <div className="workspace-banner-inner">
+                <span className="flex items-center gap-2 font-medium"><FlaskConical size={16} aria-hidden="true" />{user.role === "admin" ? "Demo Admin" : "Demo User"}</span>
+                <DemoAccess currentRole={user.role} />
+              </div>
+            </div>
+          )}
+          <main id="workspace-content" tabIndex={-1} className="workspace-content">{children}</main>
+        </div>
       </div>
-    </div></SudoProvider>
+    </SudoProvider>
   );
 }

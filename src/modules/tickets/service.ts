@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
 import { auditEvents, notifications, ticketMessages, tickets, ticketStatus } from "@/db/schema";
@@ -41,6 +41,14 @@ function scope(actor: Actor, admin: boolean) {
 export function listTickets(db: Database, actor: Actor, admin = false, limit = 100) {
   return db.select().from(tickets).where(scope(actor, admin))
     .orderBy(desc(tickets.updatedAt), desc(tickets.id)).limit(limit);
+}
+
+export async function ticketCounts(db: Database, actor: Actor, admin = false) {
+  const rows = await db.select({ status: tickets.status, total: count() }).from(tickets)
+    .where(scope(actor, admin)).groupBy(tickets.status);
+  const totals = { open: 0, in_progress: 0, waiting_on_user: 0, resolved: 0, closed: 0 };
+  for (const { status, total } of rows) totals[status] = total;
+  return totals;
 }
 
 export async function readTicket(db: Database, actor: Actor, id: string, admin = false) {

@@ -1,3 +1,5 @@
+import { PageHeading } from "@/components/page-heading";
+import { SectionNav } from "@/components/section-nav";
 import Link from "next/link";
 import { requireSession } from "@/auth/session";
 import { AccountTools, Tokens } from "@/components/platform/account-tools";
@@ -8,9 +10,7 @@ export default async function Settings() {
   const { user, session } = await requireSession();
   return (
     <>
-      <div className="page-header">
-        <div><h1 className="page-title">Account settings</h1><p className="hint mt-2">Manage your profile and sign-in security.</p></div>
-      </div>
+      <PageHeading title="Account settings" description="Manage your profile and sign-in security." />
       {user.demoWorkspace || session.impersonatedBy ? (
         <section className="panel max-w-lg p-5 sm:p-6">
           <h2 className="text-lg font-semibold tracking-tight">Demo profile</h2>
@@ -23,12 +23,19 @@ export default async function Settings() {
           )}
         </section>
       ) : (
-        <>
-        <AccountSettings name={user.name} email={user.email} enabled={Boolean(user.twoFactorEnabled)}
-          requiredMfa={user.role === "admin"} emailEnabled={Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM)} />
-        <AccountTools />
-        <div className="mt-5 max-w-3xl"><Tokens /></div>
-        </>
+        <div className="grid items-start gap-5 xl:grid-cols-[12rem_minmax(0,1fr)]">
+          <SectionNav label="Account sections" items={[
+            { title: "Profile and security", href: "#profile-security" },
+            { title: "Sessions and data", href: "#sessions-data" },
+            { title: "API tokens", href: "#api-tokens" },
+          ]} />
+          <div className="min-w-0 max-w-3xl">
+            <div id="profile-security" className="scroll-mt-5"><AccountSettings name={user.name} email={user.email} enabled={Boolean(user.twoFactorEnabled)}
+          requiredMfa={user.role === "admin"} emailEnabled={Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM)} /></div>
+            <div id="sessions-data" className="scroll-mt-5"><AccountTools /></div>
+            <div id="api-tokens" className="mt-5 scroll-mt-5"><Tokens /></div>
+          </div>
+        </div>
       )}
     </>
   );

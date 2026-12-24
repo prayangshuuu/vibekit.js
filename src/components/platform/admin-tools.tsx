@@ -8,14 +8,17 @@ import { Feedback, Field, Form, Section, useAction, useResource } from "./client
 type Settings = { name: string; tagline: string; logo_url: string; announcement: string; daily_tokens: number; flags: Record<string, boolean> };
 type Article = { id: string; kind: string; slug: string; category: string; title: string; body: string; published: boolean };
 
-export function AdminTools() {
-  return <div className="grid items-start gap-5 xl:grid-cols-2">
-    <BrandSettings />
-    <KnowledgeEditor />
-    <PromptEditor />
-    <People />
-    <ReferralReviews />
-  </div>;
+const tools = {
+  settings: BrandSettings,
+  people: People,
+  knowledge: KnowledgeEditor,
+  prompts: PromptEditor,
+  referrals: ReferralReviews,
+};
+
+export function AdminTools({ section }: { section: keyof typeof tools }) {
+  const Tool = tools[section];
+  return <div className="min-w-0 max-w-3xl"><Tool /></div>;
 }
 
 function BrandSettings() {
