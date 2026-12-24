@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { getSettings } from "@/modules/platform/settings";
 import { requireSession } from "@/auth/session";
 import { TicketForm } from "@/components/ticket-form";
 import { TicketList } from "@/components/tickets";
@@ -6,6 +8,7 @@ import { listTickets } from "@/modules/tickets/service";
 
 export default async function Tickets() {
   const { user } = await requireSession();
+  if (!user.demoWorkspace && !(await getSettings(getDb())).flags.tickets) notFound();
   const rows = await listTickets(getDb(), user);
   return (
     <>

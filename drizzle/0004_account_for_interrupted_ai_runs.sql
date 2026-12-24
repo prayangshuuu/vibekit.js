@@ -1,0 +1,1 @@
+ALTER TABLE "ai_runs" ADD COLUMN "reserved_tokens" integer DEFAULT 0 NOT NULL;

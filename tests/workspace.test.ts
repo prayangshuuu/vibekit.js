@@ -47,8 +47,10 @@ describe("workspace", () => {
       headers: { origin: baseURL, "content-type": "application/json" },
       body: JSON.stringify({ name: "Other", email: "other@example.test", password, role: "admin" }),
     }));
-    expect(submitted.status).toBe(200);
-    const { user: other } = await submitted.json();
+    const rejected = await submitted.json();
+    expect(submitted.status).toBe(400);
+    expect(rejected).toHaveProperty("code");
+    const { user: other } = await auth.api.signUpEmail({ body: { name: "Other", email: "other@example.test", password } });
     expect(other.role).toBe("user");
     const { admin, key } = await createTestAdmin(db, auth, email);
 

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { authClient } from "@/auth/client";
 import { Button } from "./ui/button";
+import { useSudo } from "./sudo";
 import { Input } from "./ui/input";
 
 function SettingsForm({ title, explanation, submitLabel, action, children, destructive = false }: {
@@ -56,6 +57,15 @@ export function AccountSettings({ name, email, enabled, emailEnabled, requiredMf
   name: string; email: string; enabled: boolean; emailEnabled: boolean; requiredMfa: boolean;
 }) {
   const router = useRouter();
+  const sudo = useSudo();
+
+  async function authenticatedChange(path: string, input: object) {
+    const response = await sudo(`/api/auth/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || "Unable to complete the request.");
+    }
+  }
   const [enrollment, setEnrollment] = useState<{ totpURI: string; backupCodes: string[] } | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const password = (data: FormData) => String(data.get("password") ?? "");
@@ -72,7 +82,7 @@ export function AccountSettings({ name, email, enabled, emailEnabled, requiredMf
         <label className="label">Name<Input autoComplete="name" name="name" defaultValue={name} required maxLength={100} /></label>
       </SettingsForm>
       <SettingsForm title="Change password" submitLabel="Change password" action={async (data) => {
-        check(await authClient.changePassword({ currentPassword: password(data), newPassword: String(data.get("newPassword")), revokeOtherSessions: true }));
+        await authenticatedChange("change-password", { currentPassword: password(data), newPassword: String(data.get("newPassword")), revokeOtherSessions: true });
         return "Password changed. Other sessions were signed out.";
       }}>
         <label className="label">Current password<Input name="password" type="password" autoComplete="current-password" required /></label>
@@ -121,7 +131,7 @@ export function AccountSettings({ name, email, enabled, emailEnabled, requiredMf
       )}
       <SettingsForm title="Delete account" explanation="Permanently delete your account and its support tickets." submitLabel="Delete account" destructive action={async (data) => {
         if (data.get("confirm") !== "DELETE") throw new Error("Type DELETE to confirm.");
-        check(await authClient.deleteUser({ password: password(data), callbackURL: "/" }));
+        await authenticatedChange("delete-user", { password: password(data), callbackURL: "/" });
         if (emailEnabled) return "Check your email to confirm deletion.";
         router.replace("/");
         router.refresh();

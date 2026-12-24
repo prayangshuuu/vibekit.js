@@ -1,6 +1,6 @@
 # vibekit.js
 
-A full-stack TypeScript starter based on [vibekit](https://github.com/prayangshuuu/vibekit). It includes email/password accounts, authenticator-based MFA, a dashboard, support tickets, an admin support queue, audit events and a versioned JSON API.
+A full-stack TypeScript starter based on [vibekit](https://github.com/prayangshuuu/vibekit). It includes accounts with OTP, OAuth, passkeys and TOTP, a support desk, administrator tools, scoped REST tokens, signed webhooks, referrals, published knowledge and an optional Gemini workspace.
 
 ## Run locally
 
@@ -21,7 +21,7 @@ To try the admin panel, enable two-factor authentication under **Account** and s
 Open this folder in your coding agent and invoke `$vibekit` with your app idea. The support-ticket flow in `src/modules/tickets` is a working example of shared business logic, database writes and access control.
 
 - [Deployment guide](docs/DEPLOYMENT.md)
-- [API reference](docs/API_SPEC.md)
+- [API reference](docs/API_SPEC.md) and generated OpenAPI at /docs/api
 - [Manual demo](docs/DEMO.md)
 - [Laravel feature migration inventory](docs/MIGRATION.md)
 

@@ -1,3 +1,6 @@
+import { getSettings } from "@/modules/platform/settings";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { notFound } from "next/navigation";
 import { requireSession } from "@/auth/session";
 import { getDb } from "@/db/client";
@@ -21,14 +24,16 @@ export default async function Admin() {
   const { user } = await requireSession();
   if (!canAdminister(user)) notFound();
   const db = getDb();
-  const [tickets, audit] = await Promise.all([listTickets(db, user, true), listAuditEvents(db, user)]);
+  const enabled = Boolean(user.demoWorkspace) || (await getSettings(db)).flags.tickets;
+  const [tickets, audit] = await Promise.all([enabled ? listTickets(db, user, true) : [], listAuditEvents(db, user)]);
   return (
     <>
       <div className="page-header">
         <div><h1 className="page-title">Admin</h1><p className="hint mt-2">Respond to support requests and review recent changes.</p></div>
+        {!user.demoWorkspace && <Button asChild><Link href="/admin/manage">Manage app</Link></Button>}
       </div>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-        <TicketList rows={tickets} admin />
+        {enabled && <TicketList rows={tickets} admin />}
         <section className="panel">
           <h2 className="border-b border-line px-5 py-4 text-lg font-semibold tracking-tight">Recent audit events</h2>
           {audit.length ? <ul className="divide-y divide-line">

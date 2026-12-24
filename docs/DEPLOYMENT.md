@@ -15,3 +15,20 @@ Use separate databases, secrets, sender configuration and auth origins for envir
 Set `VIBEKIT_DEMO_MODE=true` on a dedicated demo deployment with its own database. Apply migrations before opening the app. Visitors can select **Demo User** or **Demo Admin** on the homepage or sign-in page and switch roles inside a workspace with sample data. Public registration and email recovery are closed in this mode. A demo admin can access only their demo workspace.
 
 Remove the flag on a regular deployment with Resend and a verified sender. Use `npm run demo:create -- demo@example.test` only if you also need an account with a password for a private presentation.
+
+## Optional integrations
+
+| Integration | Environment configuration |
+| --- | --- |
+| Email OTP and recovery | `RESEND_API_KEY` and `EMAIL_FROM` |
+| GitHub OAuth | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, callback `/api/auth/callback/github` |
+| Google OAuth | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, callback `/api/auth/callback/google` |
+| Turnstile | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` before building |
+| Gemini | `GEMINI_API_KEY`, then enable AI and publish a Gemini prompt in **Admin → Manage app** |
+| Webhooks | Set `CRON_SECRET` and a stable `WEBHOOK_ENCRYPTION_KEY` before registering endpoints |
+
+Set `BETTER_AUTH_URL` to the exact HTTPS app origin for OAuth and WebAuthn. Use `http://localhost:3000` for local passkeys.
+
+When the webhook worker is configured, ticket mutations attempt delivery after responding. The bundled daily Vercel cron retries due work. On hosting with more frequent schedules, call `GET /api/jobs/webhooks` with the cron bearer secret more often. Receivers should deduplicate on `X-Vibekit-Delivery` and verify the signature against the raw body. Rotate an endpoint's signing secret independently of the storage encryption key.
+
+The full versioned API reference is at `/docs/api`.

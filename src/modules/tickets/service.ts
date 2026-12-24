@@ -2,7 +2,9 @@ import { createHash } from "node:crypto";
 import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
-import { auditEvents, ticketMessages, tickets, ticketStatus } from "@/db/schema";
+import { auditEvents, notifications, ticketMessages, tickets, ticketStatus } from "@/db/schema";
+
+import { enqueueWebhook } from "@/modules/platform/webhooks";
 
 export const newTicket = z.strictObject({
   subject: z.string().trim().min(1).max(160),
@@ -70,6 +72,7 @@ export async function createTicket(
     }
     await tx.insert(ticketMessages).values({ ticketId: ticket.id, authorId: actor.id, body: input.body });
     await tx.insert(auditEvents).values({ actorId: actor.id, demoWorkspace: actor.demoWorkspace, action: "ticket.created", targetId: ticket.id });
+    if (!actor.demoWorkspace) await enqueueWebhook(tx, ticket.ownerId, "ticket.created", { ticket_id: ticket.id });
     return ticket;
   });
 }
@@ -86,6 +89,13 @@ export async function replyToTicket(db: Database, actor: Actor, id: string, body
     }
     const [reply] = await tx.insert(ticketMessages).values({ ticketId: id, authorId: actor.id, body }).returning();
     await tx.insert(auditEvents).values({ actorId: actor.id, demoWorkspace: actor.demoWorkspace, action: "ticket.replied", targetId: id });
+    if (!actor.demoWorkspace) {
+      await enqueueWebhook(tx, ticket.ownerId, "ticket.replied", { ticket_id: id, message_id: reply.id });
+      if (ticket.ownerId !== actor.id) await tx.insert(notifications).values({
+        userId: ticket.ownerId, type: "support.reply", title: "New support reply",
+        message: ticket.subject, actionPath: `/tickets/${id}`,
+      });
+    }
     return reply;
   });
 }
@@ -101,6 +111,8 @@ export async function changeTicketStatus(
     if (current.status === status) return current;
     const [ticket] = await tx.update(tickets).set({ status, updatedAt: new Date() }).where(condition).returning();
     await tx.insert(auditEvents).values({ actorId: actor.id, demoWorkspace: actor.demoWorkspace, action: `ticket.${status}`, targetId: id });
+    if (!actor.demoWorkspace) await enqueueWebhook(tx, ticket.ownerId,
+      status === "closed" ? "ticket.closed" : "ticket.status_changed", { ticket_id: id, status });
     return ticket;
   });
 }

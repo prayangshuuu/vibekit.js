@@ -11,5 +11,6 @@ export const currentSession = cache(async () => {
 export async function requireSession() {
   const session = await currentSession();
   if (!session) redirect("/login");
+  if (session.session.needsMfa) redirect("/verify-mfa");
   return session;
 }

@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { getAuth } from "@/auth/server";
 import { getDb } from "@/db/client";
@@ -7,13 +8,15 @@ import {
 } from "@/modules/tickets/service";
 import { ticketResource, messageResource } from "@/modules/tickets/resource";
 
-export const runtime = "nodejs";
+import { overLimit } from "@/modules/platform/rate";
+import { runWebhooks } from "@/modules/platform/webhooks";
+import { ApiError } from "@/modules/platform/errors";
+import { getSettings } from "@/modules/platform/settings";
+import { authenticateToken } from "@/modules/platform/tokens";
+import { platformApi, publicPlatform, requireAbility } from "@/modules/platform/api";
 
-class ApiError extends Error {
-  constructor(readonly status: number, readonly code: string, message: string) {
-    super(message);
-  }
-}
+export const runtime = "nodejs";
+export const maxDuration = 30;
 
 async function json(request: Request) {
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
@@ -55,32 +58,44 @@ async function dispatch(request: Request, { params }: RouteContext<"/api/v1/[[..
   try {
     const path = (await params).path ?? [];
     const method = request.method;
-    if (method !== "GET" && request.headers.get("origin") !== new URL(process.env.BETTER_AUTH_URL!).origin) {
+    const db = getDb();
+    const publicData = await publicPlatform(db, path, request);
+    if (publicData !== undefined) return success(publicData);
+    const authorization = request.headers.get("authorization");
+    const session = await getAuth().api.getSession({ headers: request.headers });
+    if (authorization && session) throw new ApiError(400, "ambiguous_authentication", "Send either a browser session or a bearer token.");
+    if (!authorization && method !== "GET" && request.headers.get("origin") !== new URL(process.env.BETTER_AUTH_URL!).origin) {
       throw new ApiError(403, "csrf_mismatch", "Send mutations from the app origin.");
     }
-    if (request.headers.has("authorization")) {
-      throw new ApiError(401, "unauthenticated", "The v1 starter API requires a first-party session.");
-    }
-    const session = await getAuth().api.getSession({ headers: request.headers });
-    if (!session) throw new ApiError(401, "unauthenticated", "Sign in to continue.");
-
-    const { user } = session;
-    const db = getDb();
+    const token = authorization ? await authenticateToken(db, authorization) : null;
+    const user = token?.user ?? session?.user;
+    if (!user || user.banned) throw new ApiError(401, "unauthenticated", "Sign in to continue.");
+    if (await overLimit(db, `api:${user.id}`, 60)) throw new ApiError(429, "rate_limited", "Wait a minute and try again.");
+    const flush = () => { if (process.env.CRON_SECRET) after(async () => { await runWebhooks(db); }); };
+    if (session?.session.impersonatedBy) throw new ApiError(403, "forbidden", "The API is unavailable during impersonation.");
+    if (session?.session.needsMfa && path.join("/") !== "auth/mfa") throw new ApiError(403, "mfa_required", "Complete two-factor verification first.");
+    const platform = await platformApi({ db, path, request, session, actor: user, token: token?.abilities, body: () => json(request), success });
+    if (platform) return platform;
     const admin = path[0] === "admin";
     const [resource, id, action, ...rest] = admin ? path.slice(1) : path;
     if (resource === "me" && !admin && path.length === 1 && method === "GET") {
+      requireAbility(token?.abilities, "profile:read");
       return success({ id: user.id, name: user.name, email: user.email, email_verified: user.emailVerified, role: user.role });
     }
+    if (admin && token) throw new ApiError(403, "forbidden", "A browser session is required for admin endpoints.");
     if (resource === "audit-events" && admin && path.length === 2 && method === "GET") {
       return success(await listAuditEvents(db, user));
     }
     if (resource !== "tickets" || rest.length || (id && !ticketId.safeParse(id).success)) {
       throw new ApiError(404, "not_found", "Resource not found.");
     }
+    if (!(await getSettings(db)).flags.tickets && !("demoWorkspace" in user && user.demoWorkspace)) throw new ApiError(404, "feature_disabled", "Support tickets are off.");
+    requireAbility(token?.abilities, method === "GET" ? "tickets:read" : "tickets:write");
     if (!id && method === "GET") return success((await listTickets(db, user, admin)).map(ticketResource));
     if (!id && method === "POST" && !admin) {
       const requestKey = z.uuid().optional().parse(request.headers.get("idempotency-key") ?? undefined);
       const ticket = await createTicket(db, user, newTicket.parse(await json(request)), requestKey);
+      flush();
       return success(ticketResource(ticket), 201, { Location: `/api/v1/tickets/${ticket.id}` });
     }
     if (id && method === "GET" && (!action || action === "messages")) {
@@ -89,14 +104,20 @@ async function dispatch(request: Request, { params }: RouteContext<"/api/v1/[[..
     }
     if (id && method === "POST" && action === "messages") {
       const { body } = newReply.parse(await json(request));
-      return success(messageResource(await replyToTicket(db, user, id, body, admin)), 201);
+      const reply = await replyToTicket(db, user, id, body, admin);
+      flush();
+      return success(messageResource(reply), 201);
     }
     if (id && method === "POST" && action === "close" && !admin) {
-      return success(ticketResource(await changeTicketStatus(db, user, id, "closed")));
+      const ticket = await changeTicketStatus(db, user, id, "closed");
+      flush();
+      return success(ticketResource(ticket));
     }
     if (id && method === "PATCH" && !action && admin) {
       const { status } = newStatus.parse(await json(request));
-      return success(ticketResource(await changeTicketStatus(db, user, id, status, true)));
+      const ticket = await changeTicketStatus(db, user, id, status, true);
+      flush();
+      return success(ticketResource(ticket));
     }
     throw new ApiError(404, "not_found", "Resource not found.");
   } catch (error) {
@@ -111,4 +132,4 @@ async function dispatch(request: Request, { params }: RouteContext<"/api/v1/[[..
   }
 }
 
-export { dispatch as GET, dispatch as POST, dispatch as PATCH };
+export { dispatch as GET, dispatch as POST, dispatch as PATCH, dispatch as DELETE };

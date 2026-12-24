@@ -5,7 +5,7 @@ import { defineConfig } from "@playwright/test";
 
 const testDirectory = mkdtempSync(join(tmpdir(), "vibekit-e2e-"));
 const demo = process.env.VIBEKIT_E2E_DEMO === "true";
-const baseURL = "http://127.0.0.1:3171";
+const baseURL = "http://localhost:3171";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -14,7 +14,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   use: { baseURL },
   webServer: {
-    command: "tsx e2e/prepare.ts && next start --hostname 127.0.0.1 --port 3171",
+    command: "tsx e2e/prepare.ts && next start --hostname localhost --port 3171",
     url: baseURL,
     env: {
       DATABASE_URL: "",

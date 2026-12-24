@@ -1,3 +1,4 @@
+import { getSettings } from "@/modules/platform/settings";
 import { ChevronLeft, MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,6 +13,7 @@ const time = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "sh
 export async function TicketDetail({ id, admin = false }: { id: string; admin?: boolean }) {
   if (!ticketId.safeParse(id).success) notFound();
   const { user } = await requireSession();
+  if (!user.demoWorkspace && !(await getSettings(getDb())).flags.tickets) notFound();
   const { ticket, messages } = await readTicket(getDb(), user, id, admin).catch((error: unknown) => {
     if (error instanceof TicketError) notFound();
     throw error;
