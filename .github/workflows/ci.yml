@@ -1,178 +1,20 @@
 name: CI
-
-on:
-  push:
-    branches:
-      - main
-      - 'feat/**'
-      - 'fix/**'
-      - 'chore/**'
-  pull_request:
-  workflow_call:
+on: [push, pull_request]
 
 permissions:
   contents: read
 
 jobs:
-  checks:
-    name: Quality & Tests (PHP 8.4 / PostgreSQL 17)
+  verify:
     runs-on: ubuntu-latest
-
-    services:
-      postgres:
-        image: pgvector/pgvector:pg17
-        env:
-          POSTGRES_DB: vibekit_test
-          POSTGRES_USER: vibekit
-          POSTGRES_PASSWORD: vibekit_password
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U vibekit -d vibekit_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup PHP 8.4
-        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          php-version: '8.4'
-          extensions: pdo_pgsql, pgsql, redis, pcntl, bcmath, intl, zip, gd
-          coverage: pcov
-
-      - name: Setup Node 22 LTS
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-          cache: 'npm'
-
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
-
-      - name: Install NPM dependencies
-        run: npm ci
-
-      - name: Prepare test environment
-        run: |
-          cp .env.example .env
-          php artisan key:generate --ansi
-          php artisan migrate --force
-        env:
-          DB_CONNECTION: pgsql
-          DB_HOST: 127.0.0.1
-          DB_PORT: 5432
-          DB_DATABASE: vibekit_test
-          DB_USERNAME: vibekit
-          DB_PASSWORD: vibekit_password
-          REDIS_HOST: 127.0.0.1
-          REDIS_PORT: 6379
-
-      - name: Run full CI suite
-        run: ./bin/ci
-        env:
-          APP_ENV: testing
-          DB_CONNECTION: pgsql
-          DB_HOST: 127.0.0.1
-          DB_PORT: 5432
-          DB_DATABASE: vibekit_test
-          DB_USERNAME: vibekit
-          DB_PASSWORD: vibekit_password
-          CACHE_STORE: redis
-          REDIS_HOST: 127.0.0.1
-          REDIS_PORT: 6379
-          MAIL_MAILER: array
-          QUEUE_CONNECTION: sync
-          SESSION_DRIVER: array
-
-      - name: Check a generated module
-        run: ./bin/check-module-generator
-        env:
-          DB_CONNECTION: pgsql
-          DB_HOST: 127.0.0.1
-          DB_PORT: 5432
-          DB_DATABASE: vibekit_test
-          DB_USERNAME: vibekit
-          DB_PASSWORD: vibekit_password
-          REDIS_HOST: 127.0.0.1
-          REDIS_PORT: 6379
-
-  browser:
-    name: Browser Tests
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup PHP 8.4
-        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
-        with:
-          php-version: '8.4'
-          extensions: pdo_sqlite, sqlite3, redis, pcntl, bcmath, intl, zip, gd
-          coverage: none
-
-      - name: Setup Node 22 LTS
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: |
-          composer install --no-interaction --prefer-dist --no-progress
-          npm ci
-
-      - name: Build assets
-        run: npm run build
-
-      - name: Prepare environment
-        run: |
-          cp .env.example .env
-          php artisan key:generate --ansi
-
-      # Uses the Chrome that is preinstalled on the runner, and its own SQLite database.
-      - name: Run browser tests
-        run: npm run test:e2e
-
-      - name: Show server log on failure
-        if: failure()
-        run: tail -n 100 storage/framework/testing/e2e/logs/*.log || true
-
-  docker:
-    name: Docker Image Build
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Build local app image
-        run: docker build -f docker/Dockerfile -t vibekit-app:ci .
-
-  audit:
-    name: Dependency Audit
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Composer advisories
-        run: composer audit --locked --no-interaction
-
-      - name: npm advisories
-        run: npm audit --audit-level=high
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

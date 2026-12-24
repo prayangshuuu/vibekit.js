@@ -1,0 +1,107 @@
+import { createHash } from "node:crypto";
+import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { z } from "zod";
+import type { Database } from "@/db/client";
+import { auditEvents, ticketMessages, tickets, ticketStatus } from "@/db/schema";
+
+export const newTicket = z.strictObject({
+  subject: z.string().trim().min(1).max(160),
+  body: z.string().trim().min(1).max(10000),
+});
+export const newReply = z.strictObject({ body: newTicket.shape.body });
+export const newStatus = z.strictObject({ status: z.enum(ticketStatus.enumValues) });
+export const ticketId = z.uuid();
+
+export type Actor = { id: string; role: string; twoFactorEnabled?: boolean | null };
+
+export class TicketError extends Error {
+  constructor(readonly status: 403 | 404 | 409, message: string) {
+    super(message);
+  }
+}
+
+export function requireAdmin(actor: Actor) {
+  if (actor.role !== "admin" || !actor.twoFactorEnabled) {
+    throw new TicketError(403, "Admin access requires an administrator with two-factor authentication.");
+  }
+}
+
+function scope(actor: Actor, admin: boolean) {
+  if (!admin) return eq(tickets.ownerId, actor.id);
+  requireAdmin(actor);
+}
+
+export function listTickets(db: Database, actor: Actor, admin = false) {
+  return db.select().from(tickets).where(scope(actor, admin))
+    .orderBy(desc(tickets.updatedAt), desc(tickets.id)).limit(100);
+}
+
+export async function readTicket(db: Database, actor: Actor, id: string, admin = false) {
+  const [ticket] = await db.select().from(tickets).where(and(eq(tickets.id, id), scope(actor, admin)));
+  if (!ticket) throw new TicketError(404, "Ticket not found.");
+  const messages = await db.select().from(ticketMessages).where(eq(ticketMessages.ticketId, ticket.id))
+    .orderBy(asc(ticketMessages.createdAt), asc(ticketMessages.id));
+  return { ticket, messages };
+}
+
+export async function createTicket(
+  db: Database, actor: Actor, input: z.infer<typeof newTicket>, requestKey?: string,
+) {
+  const requestFingerprint = requestKey
+    ? createHash("sha256").update(JSON.stringify([input.subject, input.body])).digest("hex")
+    : null;
+  return db.transaction(async (tx) => {
+    const [ticket] = await tx.insert(tickets)
+      .values({ ownerId: actor.id, subject: input.subject, requestKey, requestFingerprint })
+      .onConflictDoNothing({ target: [tickets.ownerId, tickets.requestKey] }).returning();
+    if (!ticket) {
+      if (!requestKey) throw new Error("Ticket insert returned no row.");
+      const [previous] = await tx.select().from(tickets)
+        .where(and(eq(tickets.ownerId, actor.id), eq(tickets.requestKey, requestKey)));
+      if (!previous || previous.requestFingerprint !== requestFingerprint) {
+        throw new TicketError(409, "This request key was already used for a different ticket.");
+      }
+      return previous;
+    }
+    await tx.insert(ticketMessages).values({ ticketId: ticket.id, authorId: actor.id, body: input.body });
+    await tx.insert(auditEvents).values({ actorId: actor.id, action: "ticket.created", targetId: ticket.id });
+    return ticket;
+  });
+}
+
+export async function replyToTicket(db: Database, actor: Actor, id: string, body: string, admin = false) {
+  const owner = scope(actor, admin);
+  return db.transaction(async (tx) => {
+    const [ticket] = await tx.update(tickets).set({ updatedAt: new Date() })
+      .where(and(eq(tickets.id, id), owner, ne(tickets.status, "closed"))).returning();
+    if (!ticket) {
+      const [closed] = await tx.select({ id: tickets.id }).from(tickets).where(and(eq(tickets.id, id), owner));
+      if (closed) throw new TicketError(409, "This ticket is closed.");
+      throw new TicketError(404, "Ticket not found.");
+    }
+    const [reply] = await tx.insert(ticketMessages).values({ ticketId: id, authorId: actor.id, body }).returning();
+    await tx.insert(auditEvents).values({ actorId: actor.id, action: "ticket.replied", targetId: id });
+    return reply;
+  });
+}
+
+export async function changeTicketStatus(
+  db: Database, actor: Actor, id: string, status: z.infer<typeof newStatus>["status"], admin = false,
+) {
+  if (!admin && status !== "closed") throw new TicketError(403, "Only an administrator can reopen or resolve a ticket.");
+  const condition = and(eq(tickets.id, id), scope(actor, admin));
+  return db.transaction(async (tx) => {
+    const [current] = await tx.select().from(tickets).where(condition).for("update");
+    if (!current) throw new TicketError(404, "Ticket not found.");
+    if (current.status === status) return current;
+    const [ticket] = await tx.update(tickets).set({ status, updatedAt: new Date() }).where(condition).returning();
+    await tx.insert(auditEvents).values({ actorId: actor.id, action: `ticket.${status}`, targetId: id });
+    return ticket;
+  });
+}
+
+export function listAuditEvents(db: Database, actor: Actor) {
+  requireAdmin(actor);
+  return db.select().from(auditEvents)
+    .orderBy(desc(auditEvents.createdAt), desc(auditEvents.id)).limit(100);
+}

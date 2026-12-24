@@ -1,115 +1,48 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+import { password, totp } from "../tests/fixtures";
 
-import { configure, dialog, resetRateLimits, signInAsDemo, test } from './helpers';
+test("a member opens a ticket and an MFA-verified administrator answers", async ({ page, browser }, info) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Create an account" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Sample Member");
+  await page.getByLabel("Email").fill(`member-${crypto.randomUUID()}@example.test`);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await page.getByRole("navigation").getByRole("link", { name: "Support tickets" }).click();
+  const subject = `Help with ${crypto.randomUUID()}`;
+  await page.getByLabel("Subject").fill(subject);
+  await page.getByLabel("Describe the issue").fill("I need help testing the app.");
+  await page.getByRole("button", { name: "Submit ticket" }).click();
+  await expect(page.getByRole("heading", { name: subject })).toBeVisible();
 
-async function confirmIdentity(page: Page) {
-    const identity = page.getByRole('dialog', { name: 'Confirm your identity' });
-    await identity.getByLabel('Current password').fill('password');
-    await identity.getByRole('button', { name: 'Confirm', exact: true }).click();
-}
+  const context = await browser.newContext({ baseURL: info.project.use.baseURL });
+  try {
+    const admin = await context.newPage();
+    await admin.goto("/login");
+    await admin.getByLabel("Email").fill("admin@example.test");
+    await admin.getByLabel("Password").fill(password);
+    await admin.getByRole("button", { name: "Sign in" }).click();
+    await expect(admin.getByRole("heading", { name: "Two-factor verification" })).toBeVisible();
+    const key = await readFile(join(info.config.metadata.testDirectory, "admin-totp"), "utf8");
+    await admin.getByLabel("Authenticator code").fill(await totp(key));
+    await admin.getByRole("button", { name: "Verify code" }).click();
+    await admin.getByRole("link", { name: "Admin", exact: true }).click();
+    await expect(admin.getByRole("heading", { name: "Admin" })).toBeVisible();
+    await admin.getByRole("link", { name: new RegExp(subject) }).click();
+    await admin.getByLabel("Reply", { exact: true }).fill("Thanks for the report.");
+    await admin.getByRole("button", { name: "Send reply" }).click();
+    await expect(admin.getByText("Thanks for the report.")).toBeVisible();
+    await admin.getByLabel("Ticket status").selectOption("resolved");
+    await admin.getByRole("button", { name: "Save status" }).click();
+    await expect(admin.getByText("Resolved", { exact: true }).first()).toBeVisible();
 
-const confirmInDialog = (page: Page, name: string) => page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
-
-test('create and revoke an API token', async ({ page }) => {
-    await signInAsDemo(page, 'User');
-    await page.goto('/developer/tokens');
-    await page.getByLabel('Name', { exact: true }).fill('Deploy script');
-    await page.getByRole('button', { name: 'Create token' }).click();
-    await confirmIdentity(page);
-    await expect(page.getByText('Your new access token')).toBeVisible();
-
-    await page.getByRole('button', { name: 'Revoke Deploy script' }).click();
-    await confirmInDialog(page, 'Revoke token');
-    await expect(page.getByText('No API tokens yet.')).toBeVisible();
-});
-
-test('add, pause and delete a webhook endpoint', async ({ page }) => {
-    await signInAsDemo(page, 'User');
-    await page.goto('/developer/webhooks');
-    // An IP address, so that the server's safety check needs no DNS lookup.
-    await page.getByLabel('URL').fill('https://1.1.1.1/webhooks');
-    await page.getByRole('button', { name: 'Create endpoint' }).click();
-    await confirmIdentity(page);
-    await expect(page.getByText('Your signing secret')).toBeVisible();
-
-    await page.getByRole('button', { name: 'Pause' }).click();
-    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
-    await page.getByRole('button', { name: 'Deliveries' }).click();
-    await expect(page.getByText(/No deliveries/)).toBeVisible();
-
-    await page.getByRole('button', { name: 'Delete' }).click();
-    await confirmInDialog(page, 'Delete endpoint');
-    await expect(page.getByText('No webhook endpoints yet.')).toBeVisible();
-});
-
-test('publish an AI prompt, run it, and open the run from the dashboard', async ({ page, browser }) => {
-    await signInAsDemo(page, 'Admin');
-    const toggleAi = async (reason: string) => {
-        await configure(page, /^\s*AI\b/);
-        await dialog(page).getByRole('switch', { name: 'Switched on' }).click();
-        await dialog(page).getByLabel('Reason').fill(reason);
-        await dialog(page).getByRole('button', { name: 'Save' }).click();
-        await expect(page.getByText('Done')).toBeVisible();
-    };
-    await toggleAi('Try it');
-
-    await page.goto('/admin/ai-prompts');
-    await page.getByRole('button', { name: 'New prompt' }).click();
-    await dialog(page).getByLabel('Name').fill('Summarize');
-    await dialog(page).getByLabel('Key').fill('text.summary');
-    await dialog(page).getByRole('button', { name: 'Submit' }).click();
-    await page.getByRole('button', { name: 'New draft' }).click();
-    await dialog(page).getByLabel('Instructions for the AI').fill('Summarize the text.');
-    await dialog(page).getByRole('button', { name: 'Save draft' }).click();
-    await page.getByRole('button', { name: 'Publish' }).click();
-    await dialog(page).getByLabel('Reason').fill('First version');
-    await dialog(page).getByRole('button', { name: 'Confirm' }).click();
-    await expect(page.getByRole('button', { name: 'Publish' })).toHaveCount(0);
-
-    const user = await (await browser.newContext()).newPage();
-    await signInAsDemo(user, 'User');
-    await user.goto('/ai');
-    await user.getByLabel('Input').fill('A long story.');
-    await user.getByRole('button', { name: 'Submit run' }).click();
-    await expect(user.getByText('It is a long story.')).toBeVisible();
-
-    await user.goto('/dashboard');
-    await user.getByRole('link', { name: /Run #/ }).click();
-    await expect(user).toHaveURL(/\/ai\?run=\d+$/);
-    await expect(user.getByText('Tokens: 12 in / 8 out')).toBeVisible();
-
-    await toggleAi('Back to the default');
-});
-
-async function expectAccessible(page: Page, paths: string[]) {
-    for (const colorScheme of ['light', 'dark'] as const) {
-        resetRateLimits();
-        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-        for (const path of paths) {
-            await page.goto(path);
-            await expect(page.getByRole('heading').first()).toBeVisible();
-            await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0);
-            const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-            const found = violations.flatMap(({ id, nodes }) => nodes.map((node) => `${id}: ${node.target.join(' ')}`));
-            expect.soft(found, `${path} (${colorScheme})`).toEqual([]);
-        }
-    }
-}
-
-test('public pages have no detectable accessibility problems, in light and dark', async ({ page }) => {
-    await expectAccessible(page, ['/', '/login', '/register', '/forgot-password', '/login/otp', '/faq']);
-});
-
-test('workspace pages have no detectable accessibility problems, in light and dark', async ({ page }) => {
-    await signInAsDemo(page, 'User');
-    await expectAccessible(page, [
-        '/dashboard',
-        '/tickets',
-        '/developer/tokens',
-        '/developer/webhooks',
-        '/security/account',
-        '/security/mfa',
-        '/account/profile',
-    ]);
+    await page.reload();
+    await expect(page.getByText("Thanks for the report.")).toBeVisible();
+    await expect(page.getByText("Resolved", { exact: true })).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });

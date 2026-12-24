@@ -1,33 +1,31 @@
-import { defineConfig } from '@playwright/test';
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { defineConfig } from "@playwright/test";
 
-const port = 8123;
+const testDirectory = mkdtempSync(join(tmpdir(), "vibekit-e2e-"));
+const baseURL = "http://127.0.0.1:3171";
 
-/** Runs against a throwaway SQLite database that e2e/server.sh creates. It never touches your development data. */
 export default defineConfig({
-    testDir: 'e2e',
-    // One server and one set of app settings are shared, and some tests switch the whole app into maintenance.
-    workers: 1,
-    forbidOnly: !!process.env.CI,
-    retries: process.env.CI ? 1 : 0,
-    reporter: process.env.CI ? [['github'], ['list']] : 'list',
-    outputDir: 'storage/framework/testing/e2e-results',
-    use: {
-        baseURL: `http://localhost:${port}`,
-        channel: 'chrome',
-        actionTimeout: 8_000,
-        trace: 'retain-on-failure',
+  testDir: "./e2e",
+  testMatch: "*.spec.ts",
+  workers: 1,
+  retries: process.env.CI ? 1 : 0,
+  use: { baseURL },
+  webServer: {
+    command: "tsx e2e/prepare.ts && next start --hostname 127.0.0.1 --port 3171",
+    url: baseURL,
+    env: {
+      DATABASE_URL: "",
+      VIBEKIT_LOCAL_DB: join(testDirectory, "postgres"),
+      VIBEKIT_E2E_DIR: testDirectory,
+      BETTER_AUTH_URL: baseURL,
+      BETTER_AUTH_SECRET: "isolated-browser-test-secret-not-for-deployment",
+      RESEND_API_KEY: "",
+      EMAIL_FROM: "",
     },
-    webServer: [
-        {
-            command: `php -S 127.0.0.1:${port + 1} e2e/gemini.php`,
-            port: port + 1,
-            reuseExistingServer: false,
-        },
-        {
-            command: `bash e2e/server.sh ${port}`,
-            url: `http://localhost:${port}/up`,
-            reuseExistingServer: false,
-            timeout: 60_000,
-        },
-    ],
+    timeout: 60000,
+  },
+  metadata: { testDirectory },
+  globalTeardown: "./e2e/cleanup.ts",
 });

@@ -1,5 +1,3 @@
-# Security Policy
+# Security
 
-Please do not report vulnerabilities in public issues. Use **Security → Report a vulnerability** on the GitHub repository to send a private report with the affected version, steps to reproduce and impact.
-
-Fixes are released on `main`.
+Report vulnerabilities privately via the repository's GitHub security reporting if enabled, or contact the maintainer privately. Include the affected version and enough information to reproduce the issue on a disposable instance. Keep personal data and credentials out of reports.
