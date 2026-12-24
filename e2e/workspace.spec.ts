@@ -39,6 +39,10 @@ test("a member opens a ticket and an MFA-verified administrator answers", async 
     await admin.getByRole("button", { name: "Save status" }).click();
     await expect(admin.getByText("Resolved", { exact: true }).first()).toBeVisible();
 
+    await admin.getByRole("navigation").getByRole("link", { name: "Account", exact: true }).click();
+    await expect(admin.getByText("Your authenticator is on. Admin accounts require two-factor authentication.")).toBeVisible();
+    await expect(admin.getByRole("button", { name: "Disable two-factor authentication" })).toHaveCount(0);
+
     await page.reload();
     await expect(page.getByText("Thanks for the report.")).toBeVisible();
     await expect(page.getByText("Resolved", { exact: true })).toBeVisible();

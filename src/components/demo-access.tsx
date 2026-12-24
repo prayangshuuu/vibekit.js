@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ArrowRight, ShieldCheck, UserRound } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 
 type DemoRole = "user" | "admin";
@@ -11,7 +12,7 @@ const options = [
   { role: "admin", title: "Demo Admin", description: "Work the queue and review activity.", Icon: ShieldCheck },
 ] as const;
 
-export function DemoAccess({ currentRole }: { currentRole?: DemoRole }) {
+export function DemoAccess({ currentRole, compact = false }: { currentRole?: DemoRole; compact?: boolean }) {
   const [pending, setPending] = useState<DemoRole>();
   const [error, setError] = useState("");
 
@@ -49,18 +50,18 @@ export function DemoAccess({ currentRole }: { currentRole?: DemoRole }) {
   }
 
   return (
-    <section className="demo-card" aria-labelledby="demo-heading">
+    <section className={cn("demo-card", { "demo-card-compact": compact })} aria-labelledby="demo-heading">
       <h2 id="demo-heading" className="text-xl font-semibold tracking-tight">Try the demo</h2>
-      <p className="hint mt-1">Choose a role to open a workspace with sample data.</p>
-      <div className="mt-5 grid gap-2.5">
+      {!compact && <p className="hint mt-1">Open a sample workspace in one click.</p>}
+      <div className="demo-options">
         {options.map(({ role, title, description, Icon }) => (
           <button key={role} type="button" onClick={() => signIn(role)} disabled={Boolean(pending)} className="demo-option">
             <span className="demo-icon"><Icon size={19} aria-hidden="true" /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold">{pending === role ? `Opening ${title}…` : title}</span>
-              <span className="hint mt-0.5 block">{description}</span>
+              {!compact && <span className="hint mt-0.5 block">{description}</span>}
             </span>
-            <ArrowRight size={17} aria-hidden="true" className="shrink-0 text-primary" />
+            <ArrowRight size={16} aria-hidden="true" className="demo-arrow" />
           </button>
         ))}
       </div>

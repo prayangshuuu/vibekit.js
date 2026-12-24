@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { Plus, ShieldCheck } from "lucide-react";
 import { requireSession } from "@/auth/session";
 import { Button } from "@/components/ui/button";
 import { TicketList } from "@/components/tickets";
@@ -11,14 +11,14 @@ export default async function Dashboard() {
   const tickets = await listTickets(getDb(), user, false, 5);
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="page-header">
         <div>
           <h1 className="page-title">Dashboard</h1>
           <p className="hint mt-1.5">Welcome, {user.name}.</p>
         </div>
-        <Button asChild><Link href="/tickets">Open a support ticket <ArrowRight aria-hidden="true" /></Link></Button>
+        <Button asChild><Link href="/tickets#new-ticket"><Plus aria-hidden="true" /> Open a support ticket</Link></Button>
       </div>
-      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_1fr]">
+      <div className={user.demoWorkspace ? "max-w-4xl" : "grid items-start gap-5 xl:grid-cols-[minmax(0,1.65fr)_1fr]"}>
         <TicketList rows={tickets} title="Recent tickets" />
         {!user.demoWorkspace && (
           <Link href="/settings" className="panel flex items-start gap-3.5 p-5 hover:border-primary">

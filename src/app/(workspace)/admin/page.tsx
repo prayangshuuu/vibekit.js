@@ -24,12 +24,13 @@ export default async function Admin() {
   const [tickets, audit] = await Promise.all([listTickets(db, user, true), listAuditEvents(db, user)]);
   return (
     <>
-      <h1 className="page-title">Admin</h1>
-      <p className="hint mt-1.5">Respond to support requests and review recent changes.</p>
-      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_1fr]">
+      <div className="page-header">
+        <div><h1 className="page-title">Admin</h1><p className="hint mt-2">Respond to support requests and review recent changes.</p></div>
+      </div>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         <TicketList rows={tickets} admin />
         <section className="panel">
-          <h2 className="border-b border-line px-5 py-4 font-semibold">Recent audit events</h2>
+          <h2 className="border-b border-line px-5 py-4 text-lg font-semibold tracking-tight">Recent audit events</h2>
           {audit.length ? <ul className="divide-y divide-line">
             {audit.map((event) => <li key={event.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 text-sm">
               <span>{auditLabels[event.action] ?? event.action}</span>

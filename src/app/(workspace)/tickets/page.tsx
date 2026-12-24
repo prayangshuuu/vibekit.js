@@ -9,10 +9,12 @@ export default async function Tickets() {
   const rows = await listTickets(getDb(), user);
   return (
     <>
-      <h1 className="page-title">Support tickets</h1>
-      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[1fr_1.4fr]">
-        <section className="panel p-5">
-          <h2 className="mb-4 font-semibold">New ticket</h2>
+      <div className="page-header">
+        <div><h1 className="page-title">Support tickets</h1><p className="hint mt-2">Get help or follow up on an existing request.</p></div>
+      </div>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+        <section id="new-ticket" aria-labelledby="new-ticket-title" className="panel scroll-mt-5 p-5 sm:p-6">
+          <h2 id="new-ticket-title" className="mb-4 text-lg font-semibold tracking-tight">New ticket</h2>
           <TicketForm mode="create" />
         </section>
         <TicketList rows={rows} />

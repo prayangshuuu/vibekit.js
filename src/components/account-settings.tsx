@@ -36,7 +36,7 @@ function SettingsForm({ title, explanation, submitLabel, action, children, destr
 
   return (
     <section className="panel p-5 sm:p-6">
-      <h2 className="font-semibold">{title}</h2>
+      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
       {explanation && <p className="hint mt-1">{explanation}</p>}
       <form className="mt-4 grid gap-4" onSubmit={submit}>
         {children}
@@ -52,8 +52,8 @@ function check(result: { error: { message?: string } | null }) {
   if (result.error) throw new Error(result.error.message || "Unable to complete the request.");
 }
 
-export function AccountSettings({ name, email, enabled, emailEnabled }: {
-  name: string; email: string; enabled: boolean; emailEnabled: boolean;
+export function AccountSettings({ name, email, enabled, emailEnabled, requiredMfa }: {
+  name: string; email: string; enabled: boolean; emailEnabled: boolean; requiredMfa: boolean;
 }) {
   const router = useRouter();
   const [enrollment, setEnrollment] = useState<{ totpURI: string; backupCodes: string[] } | null>(null);
@@ -90,6 +90,11 @@ export function AccountSettings({ name, email, enabled, emailEnabled }: {
           <code className="break-all rounded-md bg-background p-2 text-sm">{new URL(enrollment.totpURI).searchParams.get("secret")}</code>
           <label className="label">Authenticator code<Input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required /></label>
         </SettingsForm>
+      ) : enabled && requiredMfa ? (
+        <section className="panel p-5 sm:p-6">
+          <h2 className="text-lg font-semibold tracking-tight">Two-factor authentication</h2>
+          <p className="hint mt-1">Your authenticator is on. Admin accounts require two-factor authentication.</p>
+        </section>
       ) : (
         <SettingsForm key={String(enabled)} title="Two-factor authentication" explanation={enabled ? "Your authenticator is enabled." : "Use an authenticator app to protect your account."} submitLabel={enabled ? "Disable two-factor authentication" : "Set up two-factor authentication"} action={async (data) => {
           if (enabled) {
@@ -108,9 +113,9 @@ export function AccountSettings({ name, email, enabled, emailEnabled }: {
       )}
       {recoveryCodes.length > 0 && (
         <section className="panel p-5">
-          <h2 className="font-semibold">Recovery codes</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Recovery codes</h2>
           <p className="hint mt-1">Save these somewhere safe. Each code can be used once.</p>
-          <ul className="mt-3 grid grid-cols-2 gap-1 font-mono text-sm">{recoveryCodes.map((code) => <li key={code}>{code}</li>)}</ul>
+          <ul className="mt-3 grid grid-cols-2 gap-2 font-mono text-sm wrap-anywhere">{recoveryCodes.map((code) => <li key={code}>{code}</li>)}</ul>
           <Button className="mt-4" variant="outline" onClick={() => setRecoveryCodes([])}>Hide recovery codes</Button>
         </section>
       )}

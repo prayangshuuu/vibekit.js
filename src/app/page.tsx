@@ -1,48 +1,86 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowRight, KeyRound, LifeBuoy, ShieldCheck } from "lucide-react";
+import { ArrowRight, Code2, LifeBuoy, ShieldCheck } from "lucide-react";
 import { quickDemoEnabled } from "@/auth/demo-config";
 import { Brand } from "@/components/brand";
 import { DemoAccess } from "@/components/demo-access";
+import { TicketStatus } from "@/components/tickets";
 import { Button } from "@/components/ui/button";
 
-const features = [
-  { icon: KeyRound, title: "Accounts", description: "Email sign-in and authenticator-based two-factor protection." },
-  { icon: LifeBuoy, title: "Support", description: "Open tickets and follow replies from the dashboard." },
-  { icon: ShieldCheck, title: "Admin", description: "Manage the support queue and review changes in the audit log." },
+const included = [
+  { icon: ShieldCheck, title: "Accounts", description: "Email sign-in, password resets and two-factor authentication." },
+  { icon: LifeBuoy, title: "Support desk", description: "Open a ticket, follow the conversation and close it when you’re done." },
+  { icon: Code2, title: "TypeScript API", description: "Use the same ticket and account logic from your UI and your API." },
 ];
+
+function TicketPreview() {
+  return (
+    <figure className="preview-stage min-w-0">
+      <div className="preview-window">
+        <div className="flex items-center justify-between gap-3 border-b border-white/12 px-4 py-3 text-sm sm:px-5">
+          <span className="flex items-center gap-2 font-medium"><LifeBuoy size={16} aria-hidden="true" /> Support tickets</span>
+          <figcaption className="text-xs text-[#c5d7c8]">Example ticket</figcaption>
+        </div>
+        <div className="preview-paper">
+          <div className="flex items-start justify-between gap-2">
+            <h2 className="max-w-[16ch] text-xl leading-tight font-semibold tracking-tight sm:text-2xl">Update my notification email</h2>
+            <TicketStatus status="resolved" />
+          </div>
+          <div className="mt-5 grid gap-3 border-t border-line pt-4">
+            <div className="flex gap-2.5">
+              <span className="preview-avatar" aria-hidden="true">DU</span>
+              <div className="space-y-0.5">
+                <p className="text-sm font-semibold">Demo User</p>
+                <p className="hint leading-relaxed">Where can I see which email is connected to my account?</p>
+              </div>
+            </div>
+            <div className="flex gap-2.5 rounded-lg bg-accent px-3 py-2.5">
+              <span className="preview-avatar bg-primary! text-primary-foreground!" aria-hidden="true">DA</span>
+              <div className="space-y-0.5">
+                <p className="text-sm font-semibold">Demo Admin</p>
+                <p className="hint leading-relaxed">Open Account settings to see the email linked to your profile.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+  );
+}
 
 export default async function Home() {
   await connection();
   const demo = quickDemoEnabled();
   const registrationOpen = process.env.VIBEKIT_DEMO_MODE !== "true";
   return (
-    <div className="mx-auto min-h-dvh max-w-6xl px-5 sm:px-8">
-      <header className="flex items-center justify-between border-b border-line py-5">
+    <div className="site-frame">
+      <header className="site-header">
         <Brand />
         <Button asChild variant="outline"><Link href="/login">Sign in</Link></Button>
       </header>
       <main>
-        <section className={demo ? "landing-grid md:grid-cols-[1.5fr_1fr]" : "landing-grid"}>
-          <div className="landing-intro">
-            <h1 className="text-[clamp(2.65rem,7vw,5.1rem)] leading-[0.99] font-semibold tracking-[-0.04em] text-balance">Build your next app with TypeScript.</h1>
-            <p className="mt-5 max-w-[46ch] text-base leading-relaxed text-emerald-50/85 sm:text-lg">Start with sign-in, a dashboard, and a working support desk. Add your own features in one codebase.</p>
+        <section className="home-lead">
+          <div className="min-w-0">
+            <h1 className="home-title">Your next<br className="hidden lg:block" /> TypeScript app.</h1>
+            <p className="home-summary">Start with accounts, an admin workspace and a support desk. Build your features on top.</p>
+            {demo && <DemoAccess compact />}
             {registrationOpen && (
-              <Button asChild size="lg" className="mt-7 w-fit bg-[#dcead9] text-[#133b2d] hover:bg-white">
-                <Link href="/register">Create an account <ArrowRight aria-hidden="true" /></Link>
-              </Button>
+              <Link className="home-register text-link" href="/register">Create an account <ArrowRight size={16} aria-hidden="true" /></Link>
             )}
           </div>
-          {demo && <DemoAccess />}
+          <TicketPreview />
         </section>
-        <ul aria-label="Included features" className="landing-features">
-          {features.map(({ icon: Icon, title, description }) => (
-            <li key={title} className="flex items-start gap-3.5">
-              <Icon size={19} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-              <div><h2 className="font-semibold">{title}</h2><p className="hint mt-1 leading-relaxed">{description}</p></div>
-            </li>
-          ))}
-        </ul>
+        <section className="home-includes" aria-labelledby="included">
+          <h2 id="included" className="text-lg font-semibold tracking-tight">What’s included</h2>
+          <ul className="grid gap-x-6 gap-y-5 sm:grid-cols-3">
+            {included.map(({ icon: Icon, title, description }) => (
+              <li key={title} className="flex items-start gap-3">
+                <Icon size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+                <div><h3 className="text-sm font-semibold">{title}</h3><p className="hint mt-1 leading-relaxed">{description}</p></div>
+              </li>
+            ))}
+          </ul>
+        </section>
       </main>
     </div>
   );

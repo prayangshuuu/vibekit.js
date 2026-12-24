@@ -16,16 +16,22 @@ export function TicketForm(props: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [confirmClose, setConfirmClose] = useState(false);
   const submission = useRef<{ body: string; key: string } | null>(null);
   const label = { create: "Submit ticket", reply: "Send reply", status: "Save status", close: "Close ticket" }[props.mode];
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (props.mode === "close" && !window.confirm("Close this support ticket?")) return;
+    if (props.mode === "close" && !confirmClose) {
+      setConfirmClose(true);
+      return;
+    }
     const form = event.currentTarget;
     const data = Object.fromEntries(new FormData(form));
     setBusy(true);
     setError("");
+    setNotice("");
     const path = props.mode === "create" ? "/tickets"
       : props.mode === "status" ? `/admin/tickets/${props.id}`
       : props.mode === "close" ? `/tickets/${props.id}/close`
@@ -45,7 +51,11 @@ export function TicketForm(props: Props) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error?.message || "Unable to save the ticket.");
       if (props.mode === "create") router.push(`/tickets/${result.data.id}`);
-      if (props.mode === "reply") form.reset();
+      if (props.mode === "reply") {
+        form.reset();
+        setNotice("Reply sent.");
+      }
+      if (props.mode === "status") setNotice("Status saved.");
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save the ticket.");
@@ -66,7 +76,16 @@ export function TicketForm(props: Props) {
         </label>
       )}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <Button type="submit" className="w-fit" disabled={busy} variant={props.mode === "close" ? "outline" : "default"}>{busy ? "Saving…" : label}</Button>
+      {notice && <p role="status" className="hint">{notice}</p>}
+      {confirmClose && <p role="status" className="hint">Close this ticket? You’ll still be able to read the conversation.</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={busy} variant={props.mode === "close" && !confirmClose ? "outline" : "default"}>
+          {busy ? "Saving…" : confirmClose ? "Confirm close" : label}
+        </Button>
+        {confirmClose && (
+          <Button type="button" variant="ghost" disabled={busy} onClick={() => { setConfirmClose(false); setError(""); }}>Cancel</Button>
+        )}
+      </div>
     </form>
   );
 }
