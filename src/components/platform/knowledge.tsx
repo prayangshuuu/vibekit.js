@@ -33,10 +33,11 @@ export async function Knowledge({ kind, query }: { kind: "faq" | "knowledge"; qu
             <p className="mt-2 max-w-[70ch] text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">{row.body}</p>
           </div>
         </details>)}
-      </div> : <div className="panel p-5">
-        <BookOpen size={20} aria-hidden="true" className="mb-3 text-primary" />
+      </div> : <div className="panel p-6 sm:p-8">
+        <span className="mb-3 grid size-10 place-items-center rounded-xl bg-accent text-primary" aria-hidden="true"><BookOpen size={20} /></span>
         <p className="font-medium">{query ? "No matching articles" : "No articles published yet"}</p>
-        {query && <Link className="text-link mt-2 inline-block text-sm" href={`/${kind}`}>Clear search</Link>}
+        <p className="hint mt-1">{query ? "Try a different search term or clear the filter." : "Published articles from your workspace will appear here."}</p>
+        {query && <Link className="text-link mt-3 inline-block text-sm" href={`/${kind}`}>Clear search</Link>}
       </div>}
     </main>
   </div>;

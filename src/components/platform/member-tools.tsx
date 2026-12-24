@@ -54,9 +54,9 @@ export function Referrals() {
       </div>
       <Feedback message={copyStatus === "copied" ? "Link copied." : undefined}
         error={copyStatus === "failed" ? "Select the link and copy it manually." : undefined} />
-      <dl className="grid grid-cols-2 gap-4 border-t border-line pt-4 text-sm sm:grid-cols-5">
+      <dl className="grid grid-cols-2 divide-line overflow-hidden rounded-lg border border-line text-sm sm:grid-cols-5 sm:divide-x">
         {Object.entries({ Clicks: data.data.clicks, Signups: data.data.signups, Qualified: data.data.qualified, Rewarded: data.data.rewarded, Points: data.data.points })
-          .map(([label, value]) => <div key={label}><dt className="hint">{label}</dt><dd className="text-lg font-semibold tabular-nums">{value}</dd></div>)}
+          .map(([label, value]) => <div key={label} className="px-3.5 py-3"><dt className="hint">{label}</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{value}</dd></div>)}
       </dl>
     </> : !data.error && <EmptyNote>Loading referral link…</EmptyNote>}
     <Feedback error={data.error} />

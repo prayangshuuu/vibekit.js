@@ -13,18 +13,18 @@ export const statusLabels = {
 };
 
 const statusStyles = {
-  open: "bg-[#e9f0ff] text-[#274c81]",
-  in_progress: "bg-[#eee9f9] text-[#523580]",
-  waiting_on_user: "bg-[#f9edd3] text-[#70501f]",
-  resolved: "bg-[#e2efdd] text-[#2b5a36]",
-  closed: "bg-[#ebeeea] text-[#475850]",
+  open: "bg-[var(--color-status-open-bg)] text-[var(--color-status-open-fg)]",
+  in_progress: "bg-[var(--color-status-progress-bg)] text-[var(--color-status-progress-fg)]",
+  waiting_on_user: "bg-[var(--color-status-waiting-bg)] text-[var(--color-status-waiting-fg)]",
+  resolved: "bg-[var(--color-status-resolved-bg)] text-[var(--color-status-resolved-fg)]",
+  closed: "bg-[var(--color-status-closed-bg)] text-[var(--color-status-closed-fg)]",
 };
 
 const updatedDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 export function TicketStatus({ status }: { status: keyof typeof statusLabels }) {
   return (
-    <span className={cn("inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap", statusStyles[status])}>
+    <span className={cn("inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wider whitespace-nowrap", statusStyles[status])}>
       <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />{statusLabels[status]}
     </span>
   );
@@ -48,7 +48,7 @@ export function TicketList({ rows, admin = false, title = admin ? "Support queue
           </li>
         ))}
       </ul> : <div className="px-5 py-8">
-        <Inbox className="mb-3 text-primary" size={21} aria-hidden="true" />
+        <span className="mb-3 grid size-10 place-items-center rounded-xl bg-accent text-primary" aria-hidden="true"><Inbox size={20} /></span>
         <p className="font-medium">No support tickets yet</p>
         <p className="hint mt-1">{admin ? "New support requests will appear here." : "Open a ticket to start a conversation with support."}</p>
       </div>}

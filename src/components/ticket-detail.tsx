@@ -23,13 +23,13 @@ export async function TicketDetail({ id, admin = false }: { id: string; admin?: 
       <Link className="text-link inline-flex min-h-9 items-center gap-1.5 text-sm" href={admin ? "/admin" : "/tickets"}>
         <ChevronLeft size={16} aria-hidden="true" />{admin ? "Support queue" : "Support tickets"}
       </Link>
-      <div className="mt-3 flex flex-wrap items-start gap-3">
+      <div className="mt-3 flex flex-wrap items-center gap-3">
         <h1 className="page-title min-w-0 flex-1 wrap-anywhere">{ticket.subject}</h1>
         <TicketStatus status={ticket.status} />
       </div>
       <section className="panel mt-6 divide-y divide-line" aria-labelledby="conversation">
-        <h2 id="conversation" className="flex items-center gap-2 px-5 py-4 text-lg font-semibold tracking-tight">
-          <MessagesSquare size={18} className="text-primary" aria-hidden="true" />Conversation
+        <h2 id="conversation" className="flex items-center gap-2 px-4 py-3.5 text-base font-semibold tracking-tight sm:px-5">
+          <MessagesSquare size={17} className="text-primary" aria-hidden="true" />Conversation
         </h2>
         {messages.map((message) => (
           <article key={message.id} className={message.authorId === ticket.ownerId ? "p-5 sm:p-6" : "bg-accent/55 p-5 last:rounded-b-xl sm:p-6"}>
@@ -43,8 +43,10 @@ export async function TicketDetail({ id, admin = false }: { id: string; admin?: 
       </section>
       <div className="panel mt-5 grid gap-5 p-5 sm:p-6">
         {ticket.status !== "closed" && <TicketForm mode="reply" id={id} admin={admin} />}
-        {admin ? <TicketForm mode="status" id={id} currentStatus={ticket.status} />
-          : ticket.status !== "closed" ? <TicketForm mode="close" id={id} /> : <p className="hint">This ticket is closed.</p>}
+        <div className={ticket.status !== "closed" ? "border-t border-line pt-5" : undefined}>
+          {admin ? <TicketForm mode="status" id={id} currentStatus={ticket.status} />
+            : ticket.status !== "closed" ? <TicketForm mode="close" id={id} /> : <p className="hint">This ticket is closed.</p>}
+        </div>
       </div>
     </div>
   );

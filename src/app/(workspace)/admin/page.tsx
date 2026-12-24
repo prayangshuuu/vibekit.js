@@ -52,7 +52,7 @@ export default async function Admin() {
           {audit.length ? <ul className="divide-y divide-line">
             {audit.map((event) => <li key={event.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 text-sm">
               <span>{auditLabels[event.action] ?? event.action.replace(/[._]/g, " ").replace(/^./, (first) => first.toUpperCase())}</span>
-              <time className="hint tabular-nums" dateTime={event.createdAt.toISOString()}>{eventTime.format(event.createdAt)} UTC</time>
+              <time className="hint font-mono text-xs tabular-nums" dateTime={event.createdAt.toISOString()}>{eventTime.format(event.createdAt)} UTC</time>
             </li>)}
           </ul> : <p className="hint p-5">Ticket and admin changes will appear here.</p>}
         </section>

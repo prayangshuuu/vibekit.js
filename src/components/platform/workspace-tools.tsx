@@ -69,16 +69,16 @@ export function CommandPalette({ allowed }: { allowed: string[] }) {
   }, []);
   return <>
     <Button variant="ghost" className="workspace-search" aria-label="Search workspace" onClick={() => dialog.current?.showModal()}>
-      <Search aria-hidden="true" /><span className="hidden lg:inline">Search workspace</span><kbd className="ml-auto hidden rounded border border-line px-1 text-xs text-muted-foreground lg:inline">Ctrl / ⌘ K</kbd>
+      <Search aria-hidden="true" /><span className="hidden lg:inline">Search workspace</span><kbd className="ml-auto hidden rounded-md border border-line bg-secondary px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground lg:inline">⌘K</kbd>
     </Button>
     <dialog ref={dialog} aria-label="Command palette" onClose={() => setQuery("")}
-      className="workspace-dialog lg:top-[14%] lg:translate-y-0"><div className="dialog-heading"><h2 className="font-semibold">Search workspace</h2><Button variant="ghost" size="icon" aria-label="Close search" onClick={() => dialog.current?.close()}><X aria-hidden="true" /></Button></div>
+      className="workspace-dialog lg:top-[14%] lg:translate-y-0"><div className="dialog-heading"><h2 className="text-base font-semibold">Search workspace</h2><Button variant="ghost" size="icon" aria-label="Close search" onClick={() => dialog.current?.close()}><X aria-hidden="true" /></Button></div>
       <div className="p-4">
       <form onSubmit={(event) => { event.preventDefault(); if (links[0]) { dialog.current?.close(); router.push(links[0].href); } }}>
         <Input placeholder="Find a page…" aria-label="Find a page" value={query} onChange={(event) => setQuery(event.target.value)} />
       </form>
-      <ul className="mt-3 max-h-[52vh] overflow-y-auto">{links.map((link) => <li key={link.href}>
-        <Link className="block rounded-lg px-3 py-2 text-sm hover:bg-accent" href={link.href} onClick={() => dialog.current?.close()}>{link.title}</Link>
+      <ul className="mt-3 grid max-h-[52vh] gap-0.5 overflow-y-auto">{links.map((link) => <li key={link.href}>
+        <Link className="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground" href={link.href} onClick={() => dialog.current?.close()}>{link.title}</Link>
       </li>)}</ul>
       {!links.length && <p className="hint p-3">No pages found.</p>}
       </div>

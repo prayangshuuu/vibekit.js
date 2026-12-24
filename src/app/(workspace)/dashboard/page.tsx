@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, Plus, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpen, CircleHelp, Plus, ShieldCheck } from "lucide-react";
 import { requireSession } from "@/auth/session";
 import { PageHeading } from "@/components/page-heading";
 import { TicketList } from "@/components/tickets";
@@ -30,6 +30,11 @@ export default async function Dashboard() {
             <Link href="/knowledge" className="resource-link">
               <BookOpen size={17} className="shrink-0 text-primary" aria-hidden="true" />
               <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Knowledge base</span><span className="hint mt-0.5 block">Browse support articles.</span></span>
+              <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+            </Link>
+            <Link href="/faq" className="resource-link">
+              <CircleHelp size={17} className="shrink-0 text-primary" aria-hidden="true" />
+              <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">FAQ</span><span className="hint mt-0.5 block">Answers to common questions.</span></span>
               <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
             </Link>
             {!user.demoWorkspace && <Link href="/settings" className="resource-link">

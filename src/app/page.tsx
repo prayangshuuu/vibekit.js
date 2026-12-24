@@ -21,7 +21,7 @@ function TicketPreview() {
       <div className="preview-window">
         <div className="flex items-center justify-between gap-3 border-b border-white/12 px-4 py-3 text-sm sm:px-5">
           <span className="flex items-center gap-2 font-medium"><LifeBuoy size={16} aria-hidden="true" /> Support tickets</span>
-          <figcaption className="text-xs text-[#c5d7c8]">Example ticket</figcaption>
+          <figcaption className="font-mono text-xs text-muted-foreground">Example ticket</figcaption>
         </div>
         <div className="preview-paper">
           <div className="flex items-start justify-between gap-2">

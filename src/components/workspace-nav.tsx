@@ -31,16 +31,16 @@ function NavLink({ item: { href, label, Icon }, current, mobile, dialog }: {
   return <Link href={href} aria-current={current === href ? "page" : active ? "location" : undefined}
     onClick={dialog ? () => dialog.current?.close() : undefined}
     className={cn("flex min-w-0 items-center rounded-lg font-medium transition-colors motion-reduce:transition-none",
-      mobile ? "min-h-11 flex-1 justify-center gap-1 px-1.5 text-center text-xs sm:gap-2 sm:text-sm" : "min-h-10 gap-2.5 px-2.5 py-2 text-sm",
-      active ? "bg-accent font-semibold text-accent-foreground" : "text-muted-foreground hover:bg-background hover:text-foreground")}>
-    <Icon size={16} className={cn("shrink-0", mobile && "hidden sm:block")} aria-hidden="true" />{label}
+      mobile ? "min-h-10 shrink-0 justify-center gap-1.5 px-2.5 text-center text-xs whitespace-nowrap sm:flex-1 sm:text-sm" : "min-h-10 gap-2.5 px-2.5 py-2 text-sm",
+      active ? "bg-secondary font-semibold text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]" : "text-muted-foreground hover:bg-background/60 hover:text-foreground")}>
+    <Icon size={16} className={cn("shrink-0", active && "text-primary", mobile && "hidden sm:block")} aria-hidden="true" />{label}
   </Link>;
 }
 
 export function WorkspaceNav({ allowed, mobileOnly = false }: { allowed: string[]; mobileOnly?: boolean }) {
   const current = usePathname();
   return <nav aria-label="Workspace" className={mobileOnly ? "min-w-0 lg:hidden" : "hidden min-w-0 lg:block"}>
-    <div className="flex gap-0.5 lg:hidden">
+    <div className="flex gap-1 overflow-x-auto lg:hidden">
       {groups[0].items.filter(({ href }) => allowed.includes(href)).map((item) =>
         <NavLink key={item.href} current={current} item={item} mobile />)}
     </div>
@@ -48,7 +48,7 @@ export function WorkspaceNav({ allowed, mobileOnly = false }: { allowed: string[
       {groups.map(({ label, items }) => {
         const links = items.filter(({ href }) => allowed.includes(href));
         return links.length > 0 && <div key={label}>
-          <p className="mb-1.5 px-2.5 text-xs font-semibold text-muted-foreground">{label}</p>
+          <p className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
           <div className="grid gap-0.5">{links.map((item) => <NavLink key={item.href} current={current} item={item} />)}</div>
         </div>;
       })}

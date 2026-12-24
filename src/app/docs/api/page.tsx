@@ -5,6 +5,13 @@ import { Button } from "@/components/ui/button";
 import { PageHeading } from "@/components/page-heading";
 import { openApi } from "@/modules/platform/openapi";
 
+const methodStyles = {
+  get: "bg-secondary text-muted-foreground",
+  post: "bg-[var(--color-status-open-bg)] text-[var(--color-status-open-fg)]",
+  patch: "bg-[var(--color-status-waiting-bg)] text-[var(--color-status-waiting-fg)]",
+  delete: "bg-destructive/15 text-destructive",
+};
+
 const sections = [
   { title: "App and content", resources: ["branding", "faq", "knowledge"] },
   { title: "Accounts and sessions", resources: ["me", "auth"] },
@@ -27,7 +34,7 @@ export default function Page() {
             {paths.filter(([path]) => resources.includes(path.split("/")[1])).flatMap(([path, operations]) =>
               (["get", "post", "patch", "delete"] as const).map((method) => operations[method] ? (
                 <li key={method + path} className="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_0.9fr] sm:gap-4 sm:px-5">
-                  <div className="flex items-start gap-2.5"><span className="min-w-[3.8rem] rounded-md bg-accent px-2 py-0.5 text-center text-xs font-semibold text-accent-foreground">{method.toUpperCase()}</span><code className="min-w-0 wrap-anywhere text-sm">{path}</code></div>
+                  <div className="flex items-start gap-2.5"><span className={`min-w-[3.8rem] rounded-md px-2 py-0.5 text-center text-xs font-semibold ${methodStyles[method]}`}>{method.toUpperCase()}</span><code className="min-w-0 wrap-anywhere text-sm">{path}</code></div>
                   <span className="hint self-center">{operations[method]?.summary}</span>
                 </li>
               ) : null))}
