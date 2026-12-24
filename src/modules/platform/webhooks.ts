@@ -97,7 +97,7 @@ export async function enqueueWebhook(tx: Writer, owner: string, event: typeof we
   if (rows.length) await tx.insert(webhookDeliveries).values(rows);
 }
 
-export async function runWebhooks(db: Database) {
+export async function runWebhooks(db: Database, send = deliver) {
   const now = new Date();
   const due = and(
     inArray(webhookDeliveries.status, ["queued", "processing"]),
@@ -118,7 +118,7 @@ export async function runWebhooks(db: Database) {
     let error: string | null = null;
     try {
       if (!endpoint.enabled) throw new Error("disabled");
-      httpStatus = await deliver(endpoint, delivery);
+      httpStatus = await send(endpoint, delivery);
       if (httpStatus < 200 || httpStatus >= 300) error = "http_error";
     } catch (cause) {
       error = !endpoint.enabled ? "endpoint_disabled" : cause instanceof ApiError ? cause.code : "delivery_unavailable";

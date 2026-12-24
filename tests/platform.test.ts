@@ -2,7 +2,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { createLocalDatabase } from "@/db/client";
-import { aiBudgets, articles, user, webhookDeliveries, webhookEndpoints } from "@/db/schema";
+import { aiBudgets, articles, user, webhookAttempts, webhookDeliveries, webhookEndpoints } from "@/db/schema";
 import { createPrompt, runAi } from "@/modules/platform/ai";
 import { listContent } from "@/modules/platform/api";
 import { createExport } from "@/modules/platform/privacy";
@@ -10,7 +10,7 @@ import { authenticateToken, issueToken, revokeToken } from "@/modules/platform/t
 import { createTicket } from "@/modules/tickets/service";
 import { referralClick, referralStats, recordReferral, reviewReferral } from "@/modules/platform/referrals";
 import { getSettings, saveSettings } from "@/modules/platform/settings";
-import { validateWebhookUrl, webhookSignature } from "@/modules/platform/webhooks";
+import { runWebhooks, validateWebhookUrl, webhookSignature } from "@/modules/platform/webhooks";
 
 const db = createLocalDatabase();
 const owner = { id: "owner", role: "user", name: "Owner", email: "owner@example.test" } as const;
@@ -60,6 +60,13 @@ it("queues signed webhook events, blocks local targets and exports without crede
   const ticket = await createTicket(db, owner, { subject: "Export test", body: "Sample reply" });
   const [queued] = await db.select().from(webhookDeliveries).where(eq(webhookDeliveries.endpointId, endpoint.id));
   expect(queued).toMatchObject({ status: "queued", event: "ticket.created", payload: { ticket_id: ticket.id } });
+  const send = vi.fn().mockResolvedValueOnce(503).mockResolvedValueOnce(204);
+  await runWebhooks(db, send);
+  expect((await db.select().from(webhookDeliveries).where(eq(webhookDeliveries.id, queued.id)))[0]).toMatchObject({ status: "queued", attemptCount: 1 });
+  await db.update(webhookDeliveries).set({ availableAt: new Date(0) }).where(eq(webhookDeliveries.id, queued.id));
+  await runWebhooks(db, send);
+  expect((await db.select().from(webhookDeliveries).where(eq(webhookDeliveries.id, queued.id)))[0]).toMatchObject({ status: "succeeded", attemptCount: 2 });
+  expect((await db.select().from(webhookAttempts).where(eq(webhookAttempts.deliveryId, queued.id))).map((row) => row.httpStatus)).toEqual([503, 204]);
   expect(webhookSignature("test-secret", 123, "{}")).not.toBe(webhookSignature("test-secret", 124, "{}"));
   await expect(validateWebhookUrl("https://127.0.0.1/")).rejects.toMatchObject({ code: "invalid_webhook_url" });
   const key = crypto.randomUUID();
